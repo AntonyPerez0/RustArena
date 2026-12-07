@@ -1,5 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
+import { contentChunks } from "./scripts/vite-content-chunks.mjs";
 
 // Cloudflare Web Analytics: privacy-friendly visit counts with no cookies. Only
 // added when CF_BEACON_TOKEN is set (the deploy workflow reads it from a
@@ -41,7 +43,7 @@ function preloadFonts(): Plugin {
 // domain; CI sets BASE_PATH to /<repo>/ when publishing to a github.io project page.
 export default defineConfig({
   base: process.env.BASE_PATH ?? "/",
-  plugins: [react(), cloudflareAnalytics(), preloadFonts()],
+  plugins: [react(), contentChunks(fileURLToPath(new URL(".", import.meta.url))), cloudflareAnalytics(), preloadFonts()],
   // The site's public address (the deploy workflow sets SITE_URL), used in report links and certificates.
   define: { "import.meta.env.VITE_SITE_URL": JSON.stringify(process.env.SITE_URL ?? "") },
   build: {

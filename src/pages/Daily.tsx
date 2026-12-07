@@ -8,10 +8,12 @@ import { recordRep, topicTitle } from "../deathmatch/engine";
 import { Rep, Death } from "../deathmatch/Reps";
 import { useTitle } from "../lib/title";
 
-const pool = drills.filter((d) => d.type !== "boss").sort((a, b) => a.id.localeCompare(b.id));
+// Built on first use: the drills load with the page, after this module has run.
+let pool: Drill[] | null = null;
 
 /** Today's drill: the same for everyone on the same date. */
 export function dailyDrill(day: string): Drill {
+  pool ??= drills.filter((d) => d.type !== "boss").sort((a, b) => a.id.localeCompare(b.id));
   let h = 2166136261;
   for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return pool[h % pool.length];

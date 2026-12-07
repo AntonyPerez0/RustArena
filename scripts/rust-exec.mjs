@@ -52,14 +52,23 @@ export function depsFlags() {
   const direct = new Map(md.resolve.nodes.find((n) => n.id === rootId).deps.map((d) => [d.pkg, d.name]));
   const r = spawnSync("cargo", ["build", "--quiet", "--message-format=json"], { cwd: DEPS, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("Building runner-deps failed:\n" + r.stderr);
-  const flags = ["-L", "dependency=" + path.join(DEPS, "target", "debug", "deps")];
+  // rustc also needs every crate those depend on. Don't assume where Cargo puts them: older
+  // Cargo writes all libraries to target/debug/deps, newer Cargo (1.100+) gives each its own
+  // target/debug/build/<crate>/<hash>/out directory. Search wherever Cargo says it wrote one.
+  const libDirs = new Set();
+  const ext = [];
   for (const line of r.stdout.split("\n")) {
     if (!line.startsWith("{")) continue;
     const m = JSON.parse(line);
-    if (m.reason !== "compiler-artifact" || !direct.has(m.package_id)) continue;
+    if (m.reason !== "compiler-artifact") continue;
+    for (const f of m.filenames) if (/\.(rlib|rmeta|so|dylib|dll)$/.test(f)) libDirs.add(path.dirname(f));
+    if (!direct.has(m.package_id)) continue;
     const rlib = m.filenames.find((f) => f.endsWith(".rlib"));
-    if (rlib) flags.push("--extern", `${direct.get(m.package_id)}=${rlib}`);
+    if (rlib) ext.push("--extern", `${direct.get(m.package_id)}=${rlib}`);
   }
+  const missing = [...direct.values()].filter((name) => !ext.some((e) => e.startsWith(name + "=")));
+  if (missing.length) throw new Error(`Building runner-deps reported no library for: ${missing.join(", ")}`);
+  const flags = [...[...libDirs].flatMap((d) => ["-L", "dependency=" + d]), ...ext];
   externs = flags;
   return flags;
 }

@@ -411,7 +411,9 @@ async function buildLessons() {
         return step;
       }),
     );
-    modules.push({ id: m.id, title: m.title, phase: m.phase ?? "", summary: m.summary ?? "", ...(m.roadmap ? { roadmap: m.roadmap } : {}), steps: steps.filter(Boolean) });
+    const built = steps.filter(Boolean);
+    if (m.steps.length && !built.length) errors.push(`${file}: module ${m.id}: none of its ${m.steps.length} steps built (see the errors above for each step)`);
+    modules.push({ id: m.id, title: m.title, phase: m.phase ?? "", summary: m.summary ?? "", ...(m.roadmap ? { roadmap: m.roadmap } : {}), steps: built });
   }
   return modules;
 }

@@ -118,6 +118,12 @@ export function assignDrillSteps(modules, drills, errors) {
   for (const d of drills) {
     const mod = byModule.get(d.topic);
     if (!mod) continue;
+    // A module whose steps all failed to build (their errors are reported too) has nothing to
+    // attach the drill to. Say so instead of failing on a missing step.
+    if (!mod.m.steps.length) {
+      errors.push(`drill ${d.id}: module ${d.topic} has no steps that built, so the drill can't be placed in it (see the errors for ${d.topic}'s steps)`);
+      continue;
+    }
     if (d.after) {
       if (!mod.m.steps.some((s) => s.id === d.after)) errors.push(`drill ${d.id}: after: ${d.after} is not a step of ${d.topic}`);
       d.step = d.after;
