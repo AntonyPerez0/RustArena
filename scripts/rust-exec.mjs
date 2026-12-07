@@ -52,16 +52,21 @@ export function depsFlags() {
   const direct = new Map(md.resolve.nodes.find((n) => n.id === rootId).deps.map((d) => [d.pkg, d.name]));
   const r = spawnSync("cargo", ["build", "--quiet", "--message-format=json"], { cwd: DEPS, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("Building runner-deps failed:\n" + r.stderr);
-  const flags = ["-L", "dependency=" + path.join(DEPS, "target", "debug", "deps")];
+  // Older Cargo puts every artifact in target/debug/deps. Newer Cargo keeps them under target/debug/build/<crate>/<hash>/out,
+  // so the directory of each built artifact (not just the direct dependencies') must be searched for the crates they use.
+  const dirs = new Set([path.join(DEPS, "target", "debug", "deps")]);
+  const flags = [];
   for (const line of r.stdout.split("\n")) {
     if (!line.startsWith("{")) continue;
     const m = JSON.parse(line);
-    if (m.reason !== "compiler-artifact" || !direct.has(m.package_id)) continue;
+    if (m.reason !== "compiler-artifact") continue;
+    for (const f of m.filenames) dirs.add(path.dirname(f));
+    if (!direct.has(m.package_id)) continue;
     const rlib = m.filenames.find((f) => f.endsWith(".rlib"));
     if (rlib) flags.push("--extern", `${direct.get(m.package_id)}=${rlib}`);
   }
-  externs = flags;
-  return flags;
+  externs = [...[...dirs].flatMap((d) => ["-L", "dependency=" + d]), ...flags];
+  return externs;
 }
 
 /**
