@@ -115,9 +115,17 @@ export function assignDrillSteps(modules, drills, errors) {
     for (const [t, where] of introduced) if (where.module === m.id) first.set(t, where.step);
     byModule.set(m.id, { m, first, stepWords, df });
   }
+  // A module whose every step failed to build has nothing to attach drills to. The step errors are reported
+  // already; say here which module and drills are affected instead of crashing on an empty step list.
+  const empty = new Set();
   for (const d of drills) {
     const mod = byModule.get(d.topic);
     if (!mod) continue;
+    if (mod.m.steps.length === 0) {
+      if (!empty.has(d.topic)) errors.push(`module ${d.topic}: none of its steps built (see the errors above), so its drills can't be assigned to a step`);
+      empty.add(d.topic);
+      continue;
+    }
     if (d.after) {
       if (!mod.m.steps.some((s) => s.id === d.after)) errors.push(`drill ${d.id}: after: ${d.after} is not a step of ${d.topic}`);
       d.step = d.after;
