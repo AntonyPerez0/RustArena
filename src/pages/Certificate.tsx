@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { allSteps, modules, pro } from "../content";
 import { patchSettings, useStore, type State } from "../state/store";
 import { rankFor } from "../state/derived";

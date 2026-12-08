@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { InlineMd } from "../components/Markdown";
 import { ArrowRight, Check, ChevronRight, Lock, Trophy } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { projectById, moduleById } from "../content";
 import { getState, patchProject, useStore } from "../state/store";
 import Markdown from "../components/Markdown";
