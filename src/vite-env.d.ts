@@ -30,3 +30,9 @@ declare module "virtual:content/*" {
   const data: unknown[];
   export default data;
 }
+
+// React's web-streams renderer (src/entry-server.tsx). Node's "react-dom/server" is the Node
+// streams build, which React 18 ships without renderToReadableStream; Node has web streams too.
+declare module "react-dom/server.browser" {
+  export { renderToReadableStream } from "react-dom/server";
+}

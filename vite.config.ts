@@ -41,7 +41,10 @@ function preloadFonts(): Plugin {
 // Pages live at real paths (/learn/hello/your-first-program) so search engines can index each
 // one, which needs an absolute base. The site is served from the root of its own
 // domain; CI sets BASE_PATH to /<repo>/ when publishing to a github.io project page.
-export default defineConfig({
+//
+// `vite build --ssr src/entry-server.tsx` builds the same app for Node into dist-ssr/, which
+// scripts/prerender.mjs uses to write every page's full HTML. That build skips public/.
+export default defineConfig(({ isSsrBuild }) => ({
   base: process.env.BASE_PATH ?? "/",
   plugins: [react(), contentChunks(fileURLToPath(new URL(".", import.meta.url))), cloudflareAnalytics(), preloadFonts()],
   // The site's public address (the deploy workflow sets SITE_URL), used in report links and certificates.
@@ -49,5 +52,6 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1500,
+    copyPublicDir: !isSsrBuild,
   },
-});
+}));

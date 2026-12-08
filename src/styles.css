@@ -537,7 +537,6 @@ h2.h3 { font-size: 1.1rem; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 /* Pre-rendered pages (what search engines see) before the app starts. */
-.prerendered h1 { margin-top: 0; }
 
 /* ---------- footer */
 .footer { border-top: 1px solid var(--line); background: var(--bg2); }

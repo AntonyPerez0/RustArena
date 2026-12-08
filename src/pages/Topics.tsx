@@ -82,9 +82,9 @@ export function TopicPage() {
   const related = topics.filter((x) => x.slug !== t.slug && x.modules.some((m) => t.modules.includes(m))).slice(0, 4);
   return (
     <article className="topic-page narrow">
-      <div className="crumbs">
+      <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/topics">Topics</Link> <ChevronRight className="icon" aria-hidden="true" /> <span>{phaseOf(t)}</span>
-      </div>
+      </nav>
       <h1>{t.title}</h1>
       <p className="lead">{t.description}</p>
       <Markdown text={t.body} />

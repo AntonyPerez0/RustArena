@@ -124,9 +124,9 @@ export default function StepPage() {
 
   return (
     <div className="step-page" key={step.id}>
-      <div className="crumbs">
+      <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/learn">Learn</Link> <ChevronRight className="icon" aria-hidden="true" /> <span>{m.phase}</span> <ChevronRight className="icon" aria-hidden="true" /> <span>{m.title}</span>
-      </div>
+      </nav>
       <div className="step-grid">
         <aside className="step-text">
           <div className="step-count">

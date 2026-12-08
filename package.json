@@ -8,7 +8,7 @@
     "dev": "vite",
     "content": "node scripts/build-content.mjs",
     "runner": "node scripts/local-runner.mjs",
-    "build": "tsc --noEmit && vite build && node scripts/pack-pro.mjs && node scripts/prerender.mjs",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/pack-pro.mjs && node scripts/prerender.mjs",
     "preview": "vite preview",
     "test:e2e": "node scripts/e2e.mjs",
     "check:pro": "bash pro-track/check.sh"

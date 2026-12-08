@@ -150,7 +150,7 @@ npm run runner     # optional: run code on this machine instead of the Playgroun
 |---|---|
 | `npm run content` | Builds the generated content from `content/**/*.yaml`, compiling and running everything with your Rust toolchain |
 | `npm run runner` | A local stand-in for the Rust Playground on `127.0.0.1:8787` |
-| `npm run build` | Type-checks and builds `dist/`, packs the Pro Track starter, and pre-renders every page |
+| `npm run build` | Type-checks and builds `dist/` (and the server build in `dist-ssr/`), packs the Pro Track starter, and pre-renders every page |
 | `npm run test:e2e` | Drives the real UI in headless Chromium, with code run by the local runner, including axe accessibility scans and SEO checks |
 | `npm run check:pro` | Checks every Pro Track grader: the starter must fail and the reference solution must pass |
 

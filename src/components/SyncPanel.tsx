@@ -69,7 +69,7 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
   const [cfg, setCfg] = useState(gistConfig());
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
-  const status = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
+  const status = useSyncExternalStore(syncStatus.subscribe, syncStatus.get, syncStatus.get);
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
 
   const makeLink = async () => {

@@ -25,9 +25,9 @@ export default function ProPage() {
   const body = p.readme.replace(/^# .*\n+/, "");
   return (
     <div className="pro-page">
-      <div className="crumbs">
-        <Link to="/pro">Pro Track</Link> <span>›</span> <span>Project {String(p.number).padStart(2, "0")}</span>
-      </div>
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link to="/pro">Pro Track</Link> <span aria-hidden="true">›</span> <span>Project {String(p.number).padStart(2, "0")}</span>
+      </nav>
       <div className="page-head">
         <h1>{p.title}</h1>
         <p className="muted">

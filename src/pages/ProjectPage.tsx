@@ -40,9 +40,9 @@ export default function ProjectPage() {
 
   return (
     <div className="step-page">
-      <div className="crumbs">
+      <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/projects">Projects</Link> <ChevronRight className="icon" aria-hidden="true" /> <span>{p.title}</span>
-      </div>
+      </nav>
       <div className="step-grid">
         <aside className="step-text">
           <div className="step-count">

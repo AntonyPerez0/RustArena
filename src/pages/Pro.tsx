@@ -4,11 +4,14 @@ import { Link } from "../lib/router";
 import { pro } from "../content";
 import { useStore } from "../state/store";
 import { useTitle } from "../lib/title";
+import { SITE_URL } from "../lib/site";
 
 export const STARTER_FILE = "pro/rustarena-pro.tar.gz";
 
 export function starterUrl() {
-  return new URL(import.meta.env.BASE_URL + STARTER_FILE, location.origin).href;
+  // Pre-rendered pages (no `location` at build time) use the site's public address.
+  const origin = typeof location !== "undefined" ? location.origin : new URL(SITE_URL).origin;
+  return new URL(import.meta.env.BASE_URL + STARTER_FILE, origin).href;
 }
 
 export function importCommand() {

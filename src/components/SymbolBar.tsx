@@ -91,7 +91,8 @@ export default function SymbolBar({ container }: { container: RefObject<HTMLElem
           key={k.name}
           type="button"
           className="symkey"
-          aria-label={k.name}
+          // The name starts with the key's visible text (WCAG 2.5.3), so "Tab (indent)" can be found by what it shows.
+          aria-label={`${k.label} (${k.name})`}
           // Keep focus (and the phone keyboard) in the editor.
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => {
