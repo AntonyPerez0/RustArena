@@ -9,6 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { marked } from "marked";
 import { loadContent } from "./load-content.mjs";
+import { withSlash } from "../src/lib/trailing-slash.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DIST = path.join(ROOT, "dist");
@@ -25,8 +26,11 @@ const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 const today = new Date().toISOString().slice(0, 10);
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const link = (p) => BASE + p.replace(/^\//, "");
-const md = (s) => marked.parse(s, { async: false });
+// Links to site pages end in a slash, the same address as their canonical link and the
+// sitemap (/learn/, not /learn, which GitHub Pages answers with a redirect).
+const link = (p) => withSlash(BASE + p.replace(/^\//, ""));
+const slashLinks = (html) => html.replace(/<a href="(\/[^"]*)"/g, (_, href) => `<a href="${withSlash(href)}"`);
+const md = (s) => slashLinks(marked.parse(s, { async: false }));
 /** Markdown whose shallowest heading becomes <h{top}>, so the page outline has no gaps. */
 function mdAt(s, top) {
   const html = md(s);
