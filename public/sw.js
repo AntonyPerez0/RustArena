@@ -67,8 +67,9 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const path = url.pathname.slice(scope.pathname.length);
-  // The Pro Track starter download always comes fresh from the network.
-  if (path.startsWith("pro/")) return;
+  // The Pro Track starter download always comes fresh from the network. (Only the file: the
+  // Pro Track's pages, /pro/ and /pro/<project>/, are cached like any other page.)
+  if (path.startsWith("pro/") && path.endsWith(".tar.gz")) return;
   if (req.mode === "navigate") return e.respondWith(networkFirst(req));
   // Built files have a content hash in their name, so a cached copy never goes stale.
   if (path.startsWith("assets/")) return e.respondWith(cacheFirst(req));

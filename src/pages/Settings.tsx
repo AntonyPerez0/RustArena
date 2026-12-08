@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "../lib/router";
 import { patchSettings, useStore, type Theme } from "../state/store";
 import { TEXT_SIZES } from "../lib/appearance";
 import { useTitle } from "../lib/title";

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useParams } from "react-router";
+import { Link, useNavigate } from "../lib/router";
 import { counts, moduleById, findStep, stepPath } from "../content";
 import { getState, patchPart, patchStep, useStore, type StepProgress } from "../state/store";
 import Markdown from "../components/Markdown";

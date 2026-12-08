@@ -3,7 +3,7 @@ import SyncPanel, { IncomingTransfer } from "../components/SyncPanel";
 import { firstStepPath, modules } from "../content";
 import { exportProgress, resetProgress, useStore } from "../state/store";
 import ShareButton from "../components/ShareButton";
-import { Link } from "react-router";
+import { Link } from "../lib/router";
 import { RANKS, dailyStreak, moduleProgress, rankFor, topicStats, totals } from "../state/derived";
 import RunnerBadge from "../components/RunnerBadge";
 import { useTitle } from "../lib/title";
