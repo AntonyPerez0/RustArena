@@ -16,6 +16,7 @@ import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
+import { withSlash } from "../src/lib/trailing-slash.js";
 
 const DIST = path.resolve("dist");
 const PORT = 4789;
@@ -484,7 +485,7 @@ await test("playground: runs with input and arguments, explains errors and panic
   await page.getByLabel(/^Input/).fill("hello");
   await page.getByRole("button", { name: "Share" }).click();
   const link = await page.getByLabel("Share link").inputValue();
-  if (!/\/playground#code=/.test(link)) throw new Error("unexpected share link " + link);
+  if (!/\/playground\/#code=/.test(link)) throw new Error("unexpected share link " + link);
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const pg = await ctx.newPage();
   await pg.goto(link.replace(/^https?:\/\/[^/]+\//, `http://localhost:${PORT}/`));
@@ -584,7 +585,7 @@ if (content.placement.length)
     await pg.getByRole("button", { name: /^Skip \d+ modules/ }).click();
     if (last + 1 < content.modules.length) {
       await pg.getByRole("link", { name: `Go to ${content.modules[last + 1].title}` }).click();
-      await pg.waitForURL(new RegExp(`${L(content.modules[last + 1].id, 1)}$`));
+      await pg.waitForURL(new RegExp(`${L(content.modules[last + 1].id, 1)}/$`));
     }
     await pg.waitForTimeout(300);
     const placed = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).placed.length, KEY);
@@ -614,7 +615,7 @@ if (content.topics.length)
     await page.getByRole("heading", { name: t.title, level: 1 }).waitFor();
     await page.locator("pre.console", { hasText: t.output.trim().split("\n")[0] }).first().waitFor();
     await page.getByRole("button", { name: /Edit and run it in the playground/ }).click();
-    await page.waitForURL(/\/playground$/);
+    await page.waitForURL(/\/playground\/$/);
     await page.getByRole("button", { name: /^Run/ }).click();
     await page.locator(".playground .console", { hasText: t.output.trim().split("\n")[0] }).waitFor({ timeout: 120000 });
   });
@@ -623,7 +624,7 @@ await test("sync: a transfer link moves progress to a fresh browser", async () =
   await go("/profile");
   await page.getByRole("button", { name: "Make a transfer link" }).click();
   const link = await page.getByRole("textbox", { name: "Transfer link" }).inputValue();
-  if (!link.includes("/profile#transfer=")) throw new Error("bad link " + link);
+  if (!link.includes("/profile/#transfer=")) throw new Error("bad link " + link);
   await page.locator(".qr svg").waitFor();
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const pg = await ctx.newPage();
@@ -652,7 +653,7 @@ await test("certificate: appears when every step is done and its share link open
   if (size < 10000) throw new Error("share image is only " + size + " bytes");
   await pg.getByRole("button", { name: "Copy link" }).click();
   const url = await pg.evaluate(() => navigator.clipboard.readText());
-  if (!url.includes("/certificate#view=")) throw new Error("bad share link " + url);
+  if (!url.includes("/certificate/#view=")) throw new Error("bad share link " + url);
   const viewer = await browser.newContext({ serviceWorkers: "block" });
   const vp = await viewer.newPage();
   await vp.goto(url);
@@ -1037,13 +1038,109 @@ await test("SEO: real URLs, per-page metadata and a sitemap", async () => {
   if (titles.size !== Math.min(6, content.modules.length)) throw new Error("pages share titles");
   // Old hash links (#/learn/...) land on the real address.
   await page.goto(BASE + "#" + L(hello.id, 2));
-  await page.waitForURL(new RegExp(`${L(hello.id, 2)}$`));
+  await page.waitForURL(new RegExp(`${L(hello.id, 2)}/$`));
   await page.getByRole("heading", { name: hello.steps[1].title }).waitFor();
   const res = await page.request.get(BASE + "no-such-page");
   if (res.status() !== 404) throw new Error("unknown pages should return 404, got " + res.status());
   await page.goto(BASE + "no-such-page");
   await page.getByRole("heading", { name: "Page not found" }).waitFor();
 });
+
+// ---------------------------------------------------------------- trailing slashes
+// Pages live at /learn/, /learn/<module>/<step>/ (their canonical address and the sitemap's);
+// a link to /learn costs a redirect on GitHub Pages, so every internal link has the slash.
+/** Links in this HTML to site pages (not files, not outside links) that lack the trailing slash. */
+function unslashed(hrefs) {
+  return hrefs.filter((h) => h.startsWith(BASE_PATH) && withSlash(h) !== h);
+}
+
+await test("trailing slashes: withSlash keeps files, outside links, queries and hashes", async () => {
+  for (const [input, want] of [
+    ["/learn", "/learn/"],
+    ["/learn/", "/learn/"],
+    ["/", "/"],
+    ["/learn/x?y=1#z", "/learn/x/?y=1#z"],
+    ["/learn/x#z", "/learn/x/#z"],
+    ["/settings#runner", "/settings/#runner"],
+    ["/learn/x/?y=1", "/learn/x/?y=1"],
+    ["/sitemap.xml", "/sitemap.xml"],
+    ["/assets/index-abc.js", "/assets/index-abc.js"],
+    ["/icon-192.png", "/icon-192.png"],
+    ["/pro/rustarena-pro.tar.gz", "/pro/rustarena-pro.tar.gz"],
+    ["/CNAME", "/CNAME"],
+    ["https://rustarena.app/learn", "https://rustarena.app/learn"],
+    ["mailto:someone@example.com", "mailto:someone@example.com"],
+    ["//cdn.example.com/x", "//cdn.example.com/x"],
+    ["#main", "#main"],
+    ["?q=1", "?q=1"],
+  ]) {
+    if (withSlash(input) !== want) throw new Error(`withSlash(${input}) is ${withSlash(input)}, expected ${want}`);
+  }
+});
+
+await test("trailing slashes: every pre-rendered page links to site pages with the slash", async () => {
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.name.endsWith(".html")) files.push(f);
+    }
+  };
+  walk(DIST);
+  if (files.length < 50) throw new Error(`only ${files.length} pre-rendered pages in dist/`);
+  const bad = [];
+  let pageLinks = 0;
+  for (const f of files) {
+    const html = fs.readFileSync(f, "utf8");
+    const hrefs = [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+    pageLinks += hrefs.filter((h) => h.startsWith(BASE_PATH)).length;
+    for (const h of unslashed(hrefs)) bad.push(`${path.relative(DIST, f)}: ${h}`);
+    // Canonical links already end in a slash; links must point at exactly those addresses.
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
+    if (canonical && !canonical.endsWith("/")) bad.push(`${path.relative(DIST, f)}: canonical ${canonical}`);
+  }
+  if (bad.length) throw new Error(`${bad.length} links without the trailing slash, e.g.\n  ${bad.slice(0, 10).join("\n  ")}`);
+  if (pageLinks < files.length * 5) throw new Error(`only ${pageLinks} internal links found in ${files.length} pages`);
+  // The links the nav, breadcrumbs and lesson lists have, exactly.
+  const learn = fs.readFileSync(path.join(DIST, "learn", "index.html"), "utf8");
+  for (const want of ["learn/", "daily/", "roadmap/", L(hello.id, 1).slice(1) + "/"]) if (!learn.includes(`href="${BASE_PATH}${want}"`)) throw new Error(`/learn/ has no link to ${BASE_PATH}${want}`);
+  const step = fs.readFileSync(path.join(DIST, L(hello.id, 2).slice(1), "index.html"), "utf8");
+  if (!step.includes(`<nav aria-label="Breadcrumb"><a href="${BASE_PATH}learn/">`)) throw new Error("the step page's breadcrumb doesn't link to /learn/");
+  if (!step.includes(`href="${BASE_PATH}${L(hello.id, 1).slice(1)}/"`)) throw new Error("the step page's previous link has no trailing slash");
+  // Files keep their names.
+  if (!learn.includes(`href="${BASE_PATH}favicon.svg"`)) throw new Error("the favicon link changed");
+});
+
+await test("trailing slashes: the running app links with the slash and fixes addresses without it", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  const appLinks = async () =>
+    unslashed(await pg.locator("a[href]").evaluateAll((as, base) => as.map((a) => a.getAttribute("href")).filter((h) => h.startsWith(base)), BASE_PATH));
+  for (const route of ["", "learn/", L(hello.id, 2).slice(1) + "/", "roadmap/", "topics/", "projects/", "pro/", "profile/", "about/", "next/"]) {
+    await pg.goto(BASE + route);
+    await pg.locator("footer .footer-grid").waitFor();
+    await pg.locator("#main h1").first().waitFor();
+    await pg.waitForTimeout(200);
+    const bad = await appLinks();
+    if (bad.length) throw new Error(`/${route} links without the trailing slash: ${[...new Set(bad)].slice(0, 10).join(", ")}`);
+  }
+  // NavLink still marks the current section.
+  await pg.goto(BASE + L(hello.id, 2).slice(1) + "/");
+  const active = await pg.locator('#main-nav a[aria-current="page"], #main-nav a.active').first().getAttribute("href");
+  if (active !== `${BASE_PATH}learn/`) throw new Error("the Learn nav link isn't marked current on a lesson, got " + active);
+  // Following a link in the app lands on the slashed address.
+  await pg.locator(".crumbs a, nav a", { hasText: /^Learn$/ }).first().click();
+  await pg.waitForURL(new RegExp(`${BASE_PATH}learn/$`));
+  // An address without the slash is fixed in place, keeping the query and hash.
+  await pg.goto(BASE + "learn?x=1#top");
+  await pg.waitForURL((u) => u.pathname === `${BASE_PATH}learn/` && u.search === "?x=1" && u.hash === "#top");
+  await pg.goto(BASE + L(hello.id, 2).slice(1));
+  await pg.waitForURL(new RegExp(`${L(hello.id, 2)}/$`));
+  await pg.getByRole("heading", { name: hello.steps[1].title }).waitFor();
+  await ctx.close();
+});
+
 await a11yCtx.close();
 
 const realErrors = errors.filter((e) => !/favicon|Failed to load resource/.test(e));

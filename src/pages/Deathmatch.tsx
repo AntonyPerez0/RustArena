@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, Flame, Heart, Lock, Skull, X } from "lucide-react";
-import { Link } from "react-router";
+import { Link } from "../lib/router";
 import { drills, firstStepPath, modules } from "../content";
 import type { Drill } from "../content/types";
 import { getState, patchSettings, useStore, type DmMode } from "../state/store";

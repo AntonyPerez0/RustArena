@@ -1,4 +1,5 @@
-import { BrowserRouter, NavLink, Route, Routes, Link, matchRoutes, useLocation } from "react-router";
+import { BrowserRouter, Route, Routes, matchRoutes, useLocation, useNavigate as useRouterNavigate } from "react-router";
+import { NavLink, Link, withSlash } from "./lib/router";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { ArenaFamily, ArenaMenuLinks, ArenaSwitcher } from "./components/Arenas";
@@ -41,6 +42,20 @@ export function preloadPage(pathname: string): Promise<void> {
   const path = pathname.startsWith(base) ? pathname.slice(base.length) || "/" : pathname;
   const match = matchRoutes(routes, path)?.[0];
   return match ? match.route.page.preload(match.params) : Promise.resolve();
+}
+
+/**
+ * A page's address always ends in a slash, like its canonical link (/learn/, not /learn).
+ * Fixes the address bar in place if one is opened without it (the dev server, an old link).
+ */
+function TrailingSlash() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useRouterNavigate();
+  const fixed = withSlash(pathname);
+  useEffect(() => {
+    if (fixed !== pathname) navigate(fixed + search + hash, { replace: true });
+  }, [fixed, pathname, search, hash, navigate]);
+  return null;
 }
 
 /** On navigation: scroll to the top and move keyboard/screen-reader focus to the new page's content. */
@@ -230,7 +245,9 @@ export default function App() {
   useAppearance();
   useStore((s) => s.settings.theme);
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+    // The base keeps its slash, so the home link is /RustArena/ (not /RustArena) on a project page.
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <TrailingSlash />
       <RouteChange />
       <a className="skip-link" href="#main">
         Skip to content

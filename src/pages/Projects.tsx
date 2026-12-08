@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link } from "../lib/router";
 import { InlineMd } from "../components/Markdown";
 import { projects, moduleById } from "../content";
 import { useStore } from "../state/store";
