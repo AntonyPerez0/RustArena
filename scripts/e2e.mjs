@@ -1173,6 +1173,7 @@ const bodyWords = (html) =>
     .replace(/<[^>]+>/g, " ")
     .split(/\s+/)
     .filter(Boolean).length;
+const jsonLd = (html) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
 await test("pre-rendered: the home page and a lesson have their full content without JavaScript", async () => {
   const first = L(hello.id, 1);
@@ -1237,6 +1238,28 @@ await test("pre-rendered: the app replaces the page in place, with nothing doubl
   const bad = logged.filter((e) => /hydrat|did not match|Minified React error/i.test(e));
   if (bad.length) throw new Error("React errors: " + bad.join("; "));
   await ctx.close();
+});
+
+await test("pre-rendered: breadcrumbs, index pages and topic articles have structured data", async () => {
+  // Hubs: a CollectionPage of what they list, and breadcrumbs.
+  for (const [route, n] of [["/learn", content.modules.length], ["/topics", content.topics.length], ["/projects", content.projects.length], ["/pro", content.pro.length]]) {
+    const ld = jsonLd(distPage(route));
+    const coll = ld.find((j) => j["@type"] === "CollectionPage");
+    if (coll?.mainEntity?.itemListElement?.length !== n) throw new Error(`${route} has no CollectionPage listing its ${n} items`);
+    if (!coll.mainEntity.itemListElement.every((it) => it.url.endsWith("/"))) throw new Error(`${route}: list items without the trailing slash`);
+    if (!ld.some((j) => j["@type"] === "BreadcrumbList")) throw new Error(`${route} has no BreadcrumbList`);
+  }
+  // A lesson: breadcrumbs Home > Learn > module > step, ending at the page itself.
+  const crumbs = jsonLd(distPage(L(hello.id, 2))).find((j) => j["@type"] === "BreadcrumbList");
+  const names = crumbs?.itemListElement.map((i) => i.name);
+  if (JSON.stringify(names) !== JSON.stringify(["Home", "Learn", hello.title, hello.steps[1].title])) throw new Error("lesson breadcrumbs are " + JSON.stringify(names));
+  if (!crumbs.itemListElement.at(-1).item.endsWith(`${L(hello.id, 2)}/`)) throw new Error("the lesson's last breadcrumb isn't the lesson");
+  // A topic: TechArticle with its author and real dates.
+  const t = content.topics[0];
+  const art = jsonLd(distPage(`/topics/${t.slug}`)).find((j) => j["@type"] === "TechArticle");
+  if (art?.author?.name !== "RustArena") throw new Error("the topic's TechArticle has no author");
+  for (const k of ["datePublished", "dateModified"]) if (Number.isNaN(Date.parse(art[k] ?? ""))) throw new Error(`the topic's ${k} is ${art[k]}`);
+  if (art.datePublished > art.dateModified) throw new Error("the topic was modified before it was published");
 });
 
 await test("pre-rendered: sitemap dates are when each page's content last changed", async () => {

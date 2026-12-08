@@ -53,7 +53,7 @@ const moduleCount = content.modules.length;
 const stepCount = content.modules.reduce((n, m) => n + m.steps.length, 0);
 
 // ---------------------------------------------------------------- where each page's content comes from
-// A page's <lastmod> is when the files its content comes from last
+// A page's <lastmod> (and an article's dates) is when the files its content comes from last
 // changed in git, not the build date. Detail and index pages follow the content files they
 // show (an index, everything it lists); pages whose words are in their component (home,
 // about, playground...) also follow that file. Shared code (the header, footer, page
@@ -87,7 +87,30 @@ function page(route, { title, description, sources = [], index = true, type = "w
   pages.push({ route, title, description, sources, index, type, jsonld });
 }
 
+// ---------------------------------------------------------------- structured data
 const pageUrl = (route) => (route === "/" ? SITE + "/" : `${SITE}${route}/`);
+const ORG = { "@type": "Organization", name: NAME, url: SITE + "/" };
+/** BreadcrumbList from [name, route] pairs; the last one is the page itself. */
+const breadcrumbs = (...trail) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [["Home", "/"], ...trail].map(([name, route], i) => ({ "@type": "ListItem", position: i + 1, name, item: pageUrl(route) })),
+});
+/** An index page (CollectionPage) listing its items, each [name, route]. */
+const collection = (route, name, description, items) => ({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name,
+  description,
+  url: pageUrl(route),
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: NAME, url: SITE + "/" },
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: items.length,
+    itemListElement: items.map(([n, r], i) => ({ "@type": "ListItem", position: i + 1, name: n, url: pageUrl(r) })),
+  },
+});
 
 // ---------------------------------------------------------------- pages
 const courseLd = {
@@ -100,7 +123,7 @@ const courseLd = {
   inLanguage: "en",
   educationalLevel: "Beginner to advanced",
   teaches: ["Rust programming", "Ownership and borrowing", "Traits and generics", "Error handling", "Concurrency and async with Tokio", "Testing, Cargo and professional Rust tooling", "Web services with axum"],
-  provider: { "@type": "Organization", name: NAME, url: SITE + "/" },
+  provider: ORG,
   hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: "PT120H" },
   offers: { "@type": "Offer", price: 0, priceCurrency: "USD", category: "Free" },
 };
@@ -116,6 +139,10 @@ page("/learn", {
   title: `Rust course: all ${moduleCount} modules | ${NAME}`,
   description: `The full Rust curriculum: ${moduleCount} modules and ${stepCount} interactive lessons, from basics through ownership, traits, error handling, concurrency, async, testing and production Rust.`,
   sources: [LESSONS],
+  jsonld: [
+    collection("/learn", "Rust course: all modules", `${moduleCount} modules and ${stepCount} interactive Rust lessons.`, content.modules.map((m) => [m.title, stepPath(m, m.steps[0])])),
+    breadcrumbs(["Learn", "/learn"]),
+  ],
 });
 
 for (const m of content.modules) {
@@ -125,19 +152,23 @@ for (const m of content.modules) {
       description: summary(s.text),
       type: "article",
       sources: [lessonFile.get(m.id)],
-      jsonld: {
-        "@context": "https://schema.org",
-        "@type": "LearningResource",
-        name: s.title,
-        description: summary(s.text),
-        learningResourceType: "Exercise",
-        interactivityType: "active",
-        isAccessibleForFree: true,
-        inLanguage: "en",
-        programmingLanguage: "Rust",
-        isPartOf: { "@type": "Course", name: courseLd.name, url: SITE + "/" },
-        url: pageUrl(stepPath(m, s)),
-      },
+      jsonld: [
+        {
+          "@context": "https://schema.org",
+          "@type": "LearningResource",
+          name: s.title,
+          description: summary(s.text),
+          learningResourceType: "Exercise",
+          interactivityType: "active",
+          isAccessibleForFree: true,
+          inLanguage: "en",
+          programmingLanguage: "Rust",
+          isPartOf: { "@type": "Course", name: courseLd.name, url: SITE + "/" },
+          url: pageUrl(stepPath(m, s)),
+        },
+        // A module has no page of its own; its crumb is its first step.
+        breadcrumbs(["Learn", "/learn"], ...(i > 0 ? [[m.title, stepPath(m, m.steps[0])]] : []), [s.title, stepPath(m, s)]),
+      ],
     });
   });
 }
@@ -152,12 +183,17 @@ page("/projects", {
   title: `Rust projects for beginners to advanced | ${NAME}`,
   description: `${content.projects.length} Rust projects built milestone by milestone, each checked by the real Rust compiler.`,
   sources: [PROJECTS],
+  jsonld: [
+    collection("/projects", "Rust projects", `${content.projects.length} Rust projects built milestone by milestone.`, content.projects.map((p) => [p.title, `/projects/${p.id}`])),
+    breadcrumbs(["Projects", "/projects"]),
+  ],
 });
 for (const p of content.projects) {
   page(`/projects/${p.id}`, {
     title: `${p.title}: a Rust project | ${NAME}`,
     description: summary(p.summary),
     sources: [projectFile.get(p.id)],
+    jsonld: breadcrumbs(["Projects", "/projects"], [p.title, `/projects/${p.id}`]),
   });
 }
 
@@ -165,6 +201,10 @@ page("/pro", {
   title: `Pro Track: professional Rust projects | ${NAME}`,
   description: `${content.pro.length} projects on a real machine with Cargo, Git, clippy, tests, clap, Tokio, axum, SQLx, tracing and criterion, graded by GitHub Actions.`,
   sources: [PRO],
+  jsonld: [
+    collection("/pro", "Pro Track: professional Rust projects", `${content.pro.length} Rust projects on a real machine, graded by GitHub Actions.`, content.pro.map((p) => [p.title, `/pro/${p.id}`])),
+    breadcrumbs(["Pro Track", "/pro"]),
+  ],
 });
 for (const p of content.pro) {
   page(`/pro/${p.id}`, {
@@ -172,6 +212,7 @@ for (const p of content.pro) {
     description: summary(p.summary),
     type: "article",
     sources: proFiles(p),
+    jsonld: breadcrumbs(["Pro Track", "/pro"], [p.title, `/pro/${p.id}`]),
   });
 }
 
@@ -181,25 +222,39 @@ page("/topics", {
   title: `Rust topics explained (${topics.length} guides) | ${NAME}`,
   description: "Short, tested explanations of Rust: ownership, borrowing, lifetimes, traits, generics, Option and Result, iterators, smart pointers, async and more.",
   sources: [TOPICS],
+  jsonld: [
+    collection("/topics", "Rust topics explained", `${topics.length} short, tested explanations of Rust.`, topics.map((t) => [t.title, `/topics/${t.slug}`])),
+    breadcrumbs(["Topics", "/topics"]),
+  ],
 });
 for (const t of topics) {
+  const file = topicFile.get(t.slug);
   page(`/topics/${t.slug}`, {
     title: `${t.title} | ${NAME}`,
     description: t.description,
     type: "article",
-    sources: [topicFile.get(t.slug)],
-    jsonld: {
-      "@context": "https://schema.org",
-      "@type": "TechArticle",
-      headline: t.title,
-      description: t.description,
-      proficiencyLevel: "Beginner",
-      programmingLanguage: "Rust",
-      inLanguage: "en",
-      isAccessibleForFree: true,
-      url: pageUrl(`/topics/${t.slug}`),
-      isPartOf: { "@type": "Course", name: courseLd.name, url: SITE + "/" },
-    },
+    sources: [file],
+    jsonld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        headline: t.title,
+        description: t.description,
+        proficiencyLevel: "Beginner",
+        programmingLanguage: "Rust",
+        inLanguage: "en",
+        isAccessibleForFree: true,
+        url: pageUrl(`/topics/${t.slug}`),
+        // Written and maintained by the RustArena project; the dates are the topic file's
+        // first commit and its latest change.
+        author: ORG,
+        publisher: ORG,
+        datePublished: dates.created(file),
+        dateModified: dates.modified(file),
+        isPartOf: { "@type": "Course", name: courseLd.name, url: SITE + "/" },
+      },
+      breadcrumbs(["Topics", "/topics"], [t.title, `/topics/${t.slug}`]),
+    ],
   });
 }
 
@@ -222,6 +277,7 @@ page("/roadmap", {
   title: `Rust roadmap: what to learn, in order | ${NAME}`,
   description: "Every topic on the community Rust developer roadmap, from basics to async and the ecosystem, mapped to interactive lessons and projects.",
   sources: ["content/roadmap.yaml"],
+  jsonld: breadcrumbs(["Roadmap", "/roadmap"]),
 });
 page("/about", {
   title: `About RustArena | ${NAME}`,
