@@ -19,8 +19,8 @@ import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
 
 const DIST = path.resolve("dist");
-const PORT = 4789;
-const RUNNER_PORT = 8799;
+const PORT = Number(process.env.E2E_PORT ?? 4789);
+const RUNNER_PORT = Number(process.env.E2E_RUNNER_PORT ?? 8799);
 const RUNNER = `http://127.0.0.1:${RUNNER_PORT}`;
 const KEY = "rustarena-v1";
 const BASE_PATH = process.env.BASE_PATH ?? "/";
@@ -97,8 +97,28 @@ browser.newContext = async (opts) => {
     };
   }, SEED);
   await routePlayground(ctx);
+  // Every page's HTML is the pre-rendered page (scripts/prerender.mjs), which looks like the app
+  // but does nothing until the app replaces it. After loading a page, wait for that, so tests
+  // never type into or click the pre-rendered copy.
+  const newPage = ctx.newPage.bind(ctx);
+  ctx.newPage = async () => {
+    const pg = await newPage();
+    for (const method of ["goto", "reload"]) {
+      const orig = pg[method].bind(pg);
+      pg[method] = async (...args) => {
+        const res = await orig(...args);
+        await appStarted(pg);
+        return res;
+      };
+    }
+    return pg;
+  };
   return ctx;
 };
+/** Waits until the app has replaced the pre-rendered page (its <template data-prerendered> marker is gone). */
+async function appStarted(pg) {
+  await pg.waitForFunction(() => !document.querySelector("#root > template[data-prerendered]"), null, { timeout: 20000 }).catch(() => {});
+}
 /** Seed saved progress once, the first time a page in this context loads. */
 async function seed(ctx, state) {
   await ctx.addInitScript(
@@ -1106,7 +1126,7 @@ await test("trailing slashes: every pre-rendered page links to site pages with t
   const learn = fs.readFileSync(path.join(DIST, "learn", "index.html"), "utf8");
   for (const want of ["learn/", "daily/", "roadmap/", L(hello.id, 1).slice(1) + "/"]) if (!learn.includes(`href="${BASE_PATH}${want}"`)) throw new Error(`/learn/ has no link to ${BASE_PATH}${want}`);
   const step = fs.readFileSync(path.join(DIST, L(hello.id, 2).slice(1), "index.html"), "utf8");
-  if (!step.includes(`<nav aria-label="Breadcrumb"><a href="${BASE_PATH}learn/">`)) throw new Error("the step page's breadcrumb doesn't link to /learn/");
+  if (!new RegExp(`<nav [^>]*aria-label="Breadcrumb"[^>]*><a href="${BASE_PATH}learn/"`).test(step)) throw new Error("the step page's breadcrumb doesn't link to /learn/");
   if (!step.includes(`href="${BASE_PATH}${L(hello.id, 1).slice(1)}/"`)) throw new Error("the step page's previous link has no trailing slash");
   // Files keep their names.
   if (!learn.includes(`href="${BASE_PATH}favicon.svg"`)) throw new Error("the favicon link changed");
@@ -1139,6 +1159,92 @@ await test("trailing slashes: the running app links with the slash and fixes add
   await pg.waitForURL(new RegExp(`${L(hello.id, 2)}/$`));
   await pg.getByRole("heading", { name: hello.steps[1].title }).waitFor();
   await ctx.close();
+});
+
+// ---------------------------------------------------------------- pre-rendered pages
+// Crawlers, link previews and readers without JavaScript get each page's full content: the
+// page as the app renders it for a first visit, with its calls to action, links and footer.
+const distPage = (route) => fs.readFileSync(path.join(DIST, route.replace(/^\//, ""), "index.html"), "utf8");
+/** The words in a page's <body> (scripts and tags removed). */
+const bodyWords = (html) =>
+  html
+    .slice(html.indexOf("<body"))
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+await test("pre-rendered: the home page and a lesson have their full content without JavaScript", async () => {
+  const first = L(hello.id, 1);
+  const home = distPage("/");
+  for (const [want, what] of [
+    [new RegExp(`<a class="btn btn-brand btn-lg" href="${BASE_PATH}${first.slice(1)}/"[^>]*>Start learning free`), "the Start learning free button"],
+    [new RegExp(`href="${BASE_PATH}roadmap/"[^>]*>(?:<svg[\\s\\S]*?</svg>)?\\s*See the roadmap`), "the See the roadmap button"],
+    [/<footer class="footer">/, "footer"],
+    [/<main [^>]*id="main"/, "main content"],
+    [/Learn Rust by <span class="hero-accent">writing real code/, "hero heading"],
+    [/class="hero-lead"/, "hero text"],
+  ])
+    if (!want.test(home)) throw new Error("the pre-rendered home page has no " + what);
+  if (bodyWords(home) < 800) throw new Error(`the pre-rendered home page has only ${bodyWords(home)} words`);
+  // A lesson: its text, task, every step of its module, previous/next, breadcrumb and footer.
+  const s = hello.steps[1];
+  const lesson = distPage(L(hello.id, 2));
+  if (!lesson.includes(`<h1>${s.title}</h1>`) && !lesson.includes(s.title.replace(/&/g, "&amp;"))) throw new Error("the lesson's title is missing");
+  if (!/<footer class="footer">/.test(lesson)) throw new Error("the pre-rendered lesson has no footer");
+  if (!/class="task|Your task/i.test(lesson)) throw new Error("the pre-rendered lesson has no task");
+  for (const st of hello.steps) if (!lesson.includes(`href="${BASE_PATH}${stepPath(hello, st).slice(1)}/"`)) throw new Error(`the lesson doesn't link to its sibling step ${st.slug}`);
+  const internal = new Set([...lesson.matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1]).filter((h) => h.startsWith(BASE_PATH)));
+  if (internal.size < 15) throw new Error(`the pre-rendered lesson has only ${internal.size} internal links`);
+  if (bodyWords(lesson) < 300) throw new Error(`the pre-rendered lesson has only ${bodyWords(lesson)} words`);
+  // A project page links to the projects list and has its milestones.
+  const p = content.projects[0];
+  const project = distPage(`/projects/${p.id}`);
+  if (!project.includes(`<nav class="crumbs" aria-label="Breadcrumb"><a href="${BASE_PATH}projects/"`)) throw new Error("the pre-rendered project page doesn't link back to the projects");
+  if (!/<footer class="footer">/.test(project) || bodyWords(project) < 300) throw new Error(`the pre-rendered project page has only ${bodyWords(project)} words or no footer`);
+  // Without JavaScript the page still shows them.
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const pg = await ctx.newPage();
+  await pg.goto(BASE);
+  await pg.getByRole("link", { name: /Start learning free/ }).first().waitFor();
+  await pg.locator("footer .footer-grid").waitFor();
+  await pg.goto(BASE + L(hello.id, 2).slice(1) + "/");
+  await pg.getByRole("heading", { level: 1, name: s.title }).waitFor();
+  await ctx.close();
+});
+
+await test("pre-rendered: the app replaces the page in place, with nothing doubled", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  const logged = [];
+  pg.on("console", (m) => m.type() === "error" && logged.push(m.text()));
+  for (const route of ["", L(hello.id, 2).slice(1) + "/", "topics/", "pro/"]) {
+    await pg.goto(BASE + route);
+    const counts = await pg.evaluate(() => ({
+      marker: document.querySelectorAll("template[data-prerendered]").length,
+      header: document.querySelectorAll("header.topbar").length,
+      main: document.querySelectorAll("main#main").length,
+      footer: document.querySelectorAll("footer.footer").length,
+      h1: document.querySelectorAll("#main h1").length,
+    }));
+    if (counts.marker || counts.header !== 1 || counts.main !== 1 || counts.footer !== 1 || counts.h1 !== 1) throw new Error(`/${route} after the app started: ${JSON.stringify(counts)}`);
+  }
+  // The app still works on the page it replaced: the header's theme button responds.
+  await pg.goto(BASE);
+  const before = await pg.evaluate(() => document.documentElement.dataset.theme);
+  await pg.locator(".topbar-right .theme-toggle").click();
+  await pg.waitForFunction((t) => document.documentElement.dataset.theme !== t, before);
+  const bad = logged.filter((e) => /hydrat|did not match|Minified React error/i.test(e));
+  if (bad.length) throw new Error("React errors: " + bad.join("; "));
+  await ctx.close();
+});
+
+await test("symbol bar buttons are named by what they show", async () => {
+  const lesson = distPage(L(hello.id, 1));
+  const keys = [...lesson.matchAll(/<button type="button" class="symkey" aria-label="([^"]*)">([^<]*)<\/button>/g)];
+  if (keys.length < 10) throw new Error(`only ${keys.length} symbol keys in the pre-rendered lesson`);
+  const unescape = (x) => x.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  for (const [, label, text] of keys) if (!unescape(label).startsWith(unescape(text))) throw new Error(`the "${unescape(text)}" key is named "${unescape(label)}"`);
 });
 
 await a11yCtx.close();

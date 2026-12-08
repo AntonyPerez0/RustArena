@@ -8,3 +8,4 @@ lhci
 runner-deps/target
 pro-track/**/target
 pro-track/.check-target
+dist-ssr

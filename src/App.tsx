@@ -241,12 +241,12 @@ function Main({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
+/** The whole site inside a router: BrowserRouter in the browser, StaticRouter when pre-rendering (src/entry-server.tsx). */
+export function Site() {
   useAppearance();
   useStore((s) => s.settings.theme);
   return (
-    // The base keeps its slash, so the home link is /RustArena/ (not /RustArena) on a project page.
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <>
       <TrailingSlash />
       <RouteChange />
       <a className="skip-link" href="#main">
@@ -264,6 +264,15 @@ export default function App() {
         </Suspense>
       </Main>
       <Footer />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    // The base keeps its slash, so the home link is /RustArena/ (not /RustArena) on a project page.
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <Site />
     </BrowserRouter>
   );
 }

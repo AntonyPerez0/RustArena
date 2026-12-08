@@ -23,8 +23,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   });
 }
 
-// The pre-rendered page stays on screen while this page's code and content load, so the app
-// replaces it in one step instead of flashing a loading state.
+// The pre-rendered page (the app rendered at build time for a first visit, src/entry-server.tsx)
+// stays on screen while this page's code and content load, so the app replaces it in one step
+// instead of flashing a loading state. createRoot, not hydrateRoot: the learner's progress and
+// theme often differ from the pre-rendered page, so React replaces it rather than reusing it.
 preloadPage(location.pathname)
   .catch(() => {})
   .then(() =>
