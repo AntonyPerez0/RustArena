@@ -4,14 +4,16 @@
 // canonical link and structured data, and the page itself, rendered by the app's own React
 // components (src/entry-server.tsx) with the header, calls to action, links and footer.
 // The app replaces the pre-rendered page when it starts (src/main.tsx).
-// Also writes sitemap.xml, robots.txt and 404.html.
+// Also writes sitemap.xml (each page's <lastmod> from git history), robots.txt and 404.html.
 //
 // Env: SITE_URL (default https://antonyperez0.github.io/RustArena), BASE_PATH (default /).
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
+import YAML from "yaml";
 import { loadContent } from "./load-content.mjs";
+import { pageDates } from "./page-dates.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DIST = path.join(ROOT, "dist");
@@ -25,7 +27,6 @@ const content = loadContent();
 const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 // React's production build renders the pages (the development one warns about things that only matter in a browser).
 process.env.NODE_ENV ??= "production";
-const today = new Date().toISOString().slice(0, 10);
 const SSR = path.join(ROOT, "dist-ssr", "entry-server.js");
 if (!fs.existsSync(SSR)) throw new Error("dist-ssr/entry-server.js is missing: run `vite build --ssr src/entry-server.tsx --outDir dist-ssr` first (npm run build does)");
 const { render: renderApp } = await import(pathToFileURL(SSR).href);
@@ -51,9 +52,39 @@ const stepPath = (m, s) => `/learn/${m.id}/${s.slug}`;
 const moduleCount = content.modules.length;
 const stepCount = content.modules.reduce((n, m) => n + m.steps.length, 0);
 
+// ---------------------------------------------------------------- where each page's content comes from
+// A page's <lastmod> is when the files its content comes from last
+// changed in git, not the build date. Detail and index pages follow the content files they
+// show (an index, everything it lists); pages whose words are in their component (home,
+// about, playground...) also follow that file. Shared code (the header, footer, page
+// templates) doesn't count: a change there isn't a change to a page's content.
+const PAGES_DIR = "src/pages";
+const dates = pageDates(ROOT, ["content", "pro-track", PAGES_DIR]);
+if (dates.shallow) console.warn("prerender: this is a shallow git clone, so pages' dates are only as old as its oldest commit (check out with fetch-depth: 0)");
+/** The YAML files in a content folder, parsed. */
+function yamlFiles(dir) {
+  const full = path.join(ROOT, dir);
+  return fs
+    .readdirSync(full)
+    .filter((f) => /\.ya?ml$/.test(f))
+    .map((f) => ({ file: `${dir}/${f}`, data: YAML.parse(fs.readFileSync(path.join(full, f), "utf8")) }));
+}
+const lessonFile = new Map(yamlFiles("content/lessons").map(({ file, data }) => [data.id, file]));
+const projectFile = new Map(yamlFiles("content/projects").map(({ file, data }) => [data.id, file]));
+const topicFile = new Map(yamlFiles("content/topics").flatMap(({ file, data }) => (data.topics ?? []).map((t) => [t.slug, file])));
+const proReadme = (p) => `pro-track/starter/projects/${p.dir}/README.md`;
+const proFiles = (p) => ["content/pro.yaml", proReadme(p)];
+const tsx = (name) => `${PAGES_DIR}/${name}.tsx`;
+const LESSONS = [...lessonFile.values()];
+const PROJECTS = [...projectFile.values()];
+const TOPICS = [...new Set(topicFile.values())];
+const PRO = ["content/pro.yaml", ...content.pro.map(proReadme)];
+const DRILLS = fs.readdirSync(path.join(ROOT, "content/drills")).map((f) => `content/drills/${f}`);
+
 const pages = [];
-function page(route, { title, description, index = true, type = "website", jsonld = null }) {
-  pages.push({ route, title, description, index, type, jsonld });
+/** `sources`: the files (relative to the repository root) this page's content comes from. */
+function page(route, { title, description, sources = [], index = true, type = "website", jsonld = null }) {
+  pages.push({ route, title, description, sources, index, type, jsonld });
 }
 
 const pageUrl = (route) => (route === "/" ? SITE + "/" : `${SITE}${route}/`);
@@ -77,12 +108,14 @@ const courseLd = {
 page("/", {
   title: `${NAME}: learn Rust from zero to job-ready`,
   description: `Free interactive Rust course: ${stepCount} lessons checked by the real Rust compiler, from your first println! to ownership, traits, async, testing and web services, plus projects and a Pro Track.`,
+  sources: [tsx("Home"), LESSONS, DRILLS, PROJECTS, PRO],
   jsonld: [courseLd, { "@context": "https://schema.org", "@type": "WebSite", name: NAME, url: SITE + "/" }],
 });
 
 page("/learn", {
   title: `Rust course: all ${moduleCount} modules | ${NAME}`,
   description: `The full Rust curriculum: ${moduleCount} modules and ${stepCount} interactive lessons, from basics through ownership, traits, error handling, concurrency, async, testing and production Rust.`,
+  sources: [LESSONS],
 });
 
 for (const m of content.modules) {
@@ -91,6 +124,7 @@ for (const m of content.modules) {
       title: `${s.title} · ${m.title} (Rust) | ${NAME}`,
       description: summary(s.text),
       type: "article",
+      sources: [lessonFile.get(m.id)],
       jsonld: {
         "@context": "https://schema.org",
         "@type": "LearningResource",
@@ -111,28 +145,33 @@ for (const m of content.modules) {
 page("/deathmatch", {
   title: `Deathmatch: endless Rust drills | ${NAME}`,
   description: `${content.drills.length} quick drills: predict the output, fill the token, spot the bug, will it compile. One life, ranked from Silver I to The Global Elite.`,
+  sources: [tsx("Deathmatch"), DRILLS],
 });
 
 page("/projects", {
   title: `Rust projects for beginners to advanced | ${NAME}`,
   description: `${content.projects.length} Rust projects built milestone by milestone, each checked by the real Rust compiler.`,
+  sources: [PROJECTS],
 });
 for (const p of content.projects) {
   page(`/projects/${p.id}`, {
     title: `${p.title}: a Rust project | ${NAME}`,
     description: summary(p.summary),
+    sources: [projectFile.get(p.id)],
   });
 }
 
 page("/pro", {
   title: `Pro Track: professional Rust projects | ${NAME}`,
   description: `${content.pro.length} projects on a real machine with Cargo, Git, clippy, tests, clap, Tokio, axum, SQLx, tracing and criterion, graded by GitHub Actions.`,
+  sources: [PRO],
 });
 for (const p of content.pro) {
   page(`/pro/${p.id}`, {
     title: `${p.title} | Pro Track | ${NAME}`,
     description: summary(p.summary),
     type: "article",
+    sources: proFiles(p),
   });
 }
 
@@ -141,12 +180,14 @@ const topics = content.topics ?? [];
 page("/topics", {
   title: `Rust topics explained (${topics.length} guides) | ${NAME}`,
   description: "Short, tested explanations of Rust: ownership, borrowing, lifetimes, traits, generics, Option and Result, iterators, smart pointers, async and more.",
+  sources: [TOPICS],
 });
 for (const t of topics) {
   page(`/topics/${t.slug}`, {
     title: `${t.title} | ${NAME}`,
     description: t.description,
     type: "article",
+    sources: [topicFile.get(t.slug)],
     jsonld: {
       "@context": "https://schema.org",
       "@type": "TechArticle",
@@ -165,28 +206,34 @@ for (const t of topics) {
 page("/daily", {
   title: `Daily Rust challenge | ${NAME}`,
   description: "One quick Rust problem a day, the same for everyone. Keep your streak going.",
+  sources: [tsx("Daily")],
 });
 page("/placement", {
   title: `Rust placement quiz: where should you start? | ${NAME}`,
   description: `${(content.placement ?? []).length} quick questions from variables to traits and async that show which Rust lessons you can skip.`,
+  sources: [tsx("Placement"), "content/placement.yaml"],
 });
 page("/playground", {
   title: `Rust Playground: write and run Rust online | ${NAME}`,
   description: "Write, compile and run Rust programs online with the real Rust compiler. Input, command-line arguments, popular crates like serde and tokio, and share links.",
+  sources: [tsx("Playground")],
 });
 page("/roadmap", {
   title: `Rust roadmap: what to learn, in order | ${NAME}`,
   description: "Every topic on the community Rust developer roadmap, from basics to async and the ecosystem, mapped to interactive lessons and projects.",
+  sources: ["content/roadmap.yaml"],
 });
 page("/about", {
   title: `About RustArena | ${NAME}`,
   description: "What RustArena is, how code runs, your data, and credits: the Rust Playground, Ferris the crab (public domain) and the community Rust roadmap.",
+  sources: [tsx("About")],
 });
 page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size and where your code runs.", index: false });
 page("/next", {
   title: `${content.next.title} | ${NAME}`,
   description: content.next.description,
   type: "article",
+  sources: ["content/next.yaml"],
 });
 page("/certificate", { title: `Certificates | ${NAME}`, description: "Certificates for finishing the RustArena course and the Pro Track.", index: false });
 
@@ -221,11 +268,17 @@ async function render(p) {
     .replace(ROOT_DIV, () => `<div id="root"><template data-prerendered></template>${app}</div>`);
 }
 
+const lastmod = new Map();
 let written = 0;
 for (const p of pages) {
   const dir = p.route === "/" ? DIST : path.join(DIST, p.route);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), await render(p));
+  if (p.index) {
+    const files = p.sources.flat();
+    if (!files.length || files.some((f) => !f)) throw new Error(`prerender: ${p.route} has no content files for its <lastmod>`);
+    lastmod.set(p.route, dates.modified(files).slice(0, 10));
+  }
   written++;
 }
 
@@ -239,7 +292,7 @@ const indexed = pages.filter((p) => p.index);
 fs.writeFileSync(
   path.join(DIST, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    indexed.map((p) => `  <url><loc>${pageUrl(p.route)}</loc><lastmod>${today}</lastmod></url>`).join("\n") +
+    indexed.map((p) => `  <url><loc>${pageUrl(p.route)}</loc><lastmod>${lastmod.get(p.route)}</lastmod></url>`).join("\n") +
     `\n</urlset>\n`,
 );
 // Search engines only read robots.txt at the domain root, so this one only counts when

@@ -11,7 +11,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
@@ -1237,6 +1237,20 @@ await test("pre-rendered: the app replaces the page in place, with nothing doubl
   const bad = logged.filter((e) => /hydrat|did not match|Minified React error/i.test(e));
   if (bad.length) throw new Error("React errors: " + bad.join("; "));
   await ctx.close();
+});
+
+await test("pre-rendered: sitemap dates are when each page's content last changed", async () => {
+  // The sitemap's <lastmod> is when a page's content last changed in git, not the build date:
+  // a lesson's is its module file's last commit (or today, if it has uncommitted changes).
+  const sitemap = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
+  const mods = sitemap.match(/<lastmod>[^<]+<\/lastmod>/g) ?? [];
+  if (mods.length !== (sitemap.match(/<loc>/g) ?? []).length) throw new Error("some sitemap URLs have no <lastmod>");
+  const file = fs.readdirSync("content/lessons").find((f) => fs.readFileSync(path.join("content/lessons", f), "utf8").match(/^id: (.+)$/m)?.[1].trim() === hello.id);
+  const git = (...a) => execFileSync("git", a, { encoding: "utf8", env: { ...process.env, TZ: "UTC" } }).trim();
+  const dirty = git("status", "--porcelain", "--", `content/lessons/${file}`) !== "";
+  const want = dirty ? new Date().toISOString().slice(0, 10) : git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%d", "--", `content/lessons/${file}`);
+  const got = new RegExp(`<loc>[^<]*${L(hello.id, 2)}/</loc><lastmod>([^<]+)</lastmod>`).exec(sitemap)?.[1];
+  if (got !== want) throw new Error(`the lesson's <lastmod> is ${got}, but its content file last changed on ${want}`);
 });
 
 await test("symbol bar buttons are named by what they show", async () => {
