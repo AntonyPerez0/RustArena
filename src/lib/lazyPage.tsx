@@ -1,5 +1,5 @@
 import { useReducer, type ComponentType } from "react";
-import { useParams, type Params } from "react-router-dom";
+import { useParams, type Params } from "react-router";
 
 type Needs = (params: Params) => Promise<unknown> | null;
 

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Check, CircleDashed, ExternalLink, Briefcase } from "lucide-react";
 import { moduleById, proById, roadmap, stepPath, firstStepPath } from "../content";
 import { useStore, type State } from "../state/store";

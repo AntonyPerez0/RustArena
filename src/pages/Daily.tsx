@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { drills } from "../content";
 import type { Drill } from "../content/types";
 import { update, useStore } from "../state/store";

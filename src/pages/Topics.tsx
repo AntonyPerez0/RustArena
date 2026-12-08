@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import { ChevronRight, TerminalSquare } from "lucide-react";
 import { firstStepPath, moduleById, modules, phases, topicBySlug, topics } from "../content";
 import Markdown from "../components/Markdown";

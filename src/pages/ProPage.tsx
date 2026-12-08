@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import Markdown from "../components/Markdown";
 import { pro, proById } from "../content";
 import { setProDone, useStore } from "../state/store";

@@ -1,4 +1,4 @@
-import { BrowserRouter, NavLink, Route, Routes, Link, matchRoutes, useLocation } from "react-router-dom";
+import { BrowserRouter, NavLink, Route, Routes, Link, matchRoutes, useLocation } from "react-router";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { ArenaFamily, ArenaMenuLinks, ArenaSwitcher } from "./components/Arenas";
@@ -230,7 +230,7 @@ export default function App() {
   useAppearance();
   useStore((s) => s.settings.theme);
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")} future={{ v7_startTransition: true }}>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <RouteChange />
       <a className="skip-link" href="#main">
         Skip to content

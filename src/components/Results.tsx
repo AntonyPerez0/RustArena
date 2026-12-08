@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Check, CircleCheck, CircleX, ExternalLink, WifiOff, X } from "lucide-react";
 import type { GradeResult } from "../grader/grade";
 import { errorCodeUrl, type Diagnostic } from "../grader/friendly";
