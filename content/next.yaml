@@ -1,4 +1,6 @@
 title: "Where to go next: books, practice and projects after the course"
+# The browser tab and search results show this shorter title (60 characters at most with " | RustArena").
+page_title: "Where to go next: books, practice and projects"
 description: The best free and paid Rust books, practice sites, open-source projects and communities to keep growing after RustArena, from first job to expert.
 body: |
   You've written a lot of Rust by now. Here's how to keep going, roughly in the order most people find useful. Everything marked **free** costs nothing.

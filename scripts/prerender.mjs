@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import YAML from "yaml";
 import { loadContent } from "./load-content.mjs";
 import { pageDates } from "./page-dates.mjs";
+import { HOME_TITLE, SITE as NAME, MAX_TITLE, titleLength, siteTitle, stepTitle, projectTitle, proTitle, topicTitle } from "../src/lib/page-title.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DIST = path.join(ROOT, "dist");
@@ -22,7 +23,6 @@ const DIST = path.join(ROOT, "dist");
 const siteUrl = new URL(process.env.SITE_URL ?? "https://antonyperez0.github.io/RustArena");
 const SITE = `${siteUrl.protocol}//${siteUrl.host.toLowerCase()}${siteUrl.pathname}`.replace(/\/$/, "");
 const BASE = process.env.BASE_PATH ?? "/";
-const NAME = "RustArena";
 const content = loadContent();
 const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 // React's production build renders the pages (the development one warns about things that only matter in a browser).
@@ -129,15 +129,15 @@ const courseLd = {
 };
 
 page("/", {
-  title: `${NAME}: learn Rust from zero to job-ready`,
-  description: `Free interactive Rust course: ${stepCount} lessons checked by the real Rust compiler, from your first println! to ownership, traits, async, testing and web services, plus projects and a Pro Track.`,
+  title: HOME_TITLE,
+  description: `Free Rust course: ${stepCount} lessons checked by the real Rust compiler, from println! to ownership, traits, async, testing, web services, projects and a Pro Track.`,
   sources: [tsx("Home"), LESSONS, DRILLS, PROJECTS, PRO],
   jsonld: [courseLd, { "@context": "https://schema.org", "@type": "WebSite", name: NAME, url: SITE + "/" }],
 });
 
 page("/learn", {
   title: `Rust course: all ${moduleCount} modules | ${NAME}`,
-  description: `The full Rust curriculum: ${moduleCount} modules and ${stepCount} interactive lessons, from basics through ownership, traits, error handling, concurrency, async, testing and production Rust.`,
+  description: `All ${moduleCount} modules and ${stepCount} interactive Rust lessons, from basics through ownership, traits, error handling, concurrency, async, testing and production Rust.`,
   sources: [LESSONS],
   jsonld: [
     collection("/learn", "Rust course: all modules", `${moduleCount} modules and ${stepCount} interactive Rust lessons.`, content.modules.map((m) => [m.title, stepPath(m, m.steps[0])])),
@@ -148,7 +148,7 @@ page("/learn", {
 for (const m of content.modules) {
   m.steps.forEach((s, i) => {
     page(stepPath(m, s), {
-      title: `${s.title} · ${m.title} (Rust) | ${NAME}`,
+      title: stepTitle(s.title, m.title),
       description: summary(s.text),
       type: "article",
       sources: [lessonFile.get(m.id)],
@@ -190,7 +190,7 @@ page("/projects", {
 });
 for (const p of content.projects) {
   page(`/projects/${p.id}`, {
-    title: `${p.title}: a Rust project | ${NAME}`,
+    title: projectTitle(p.title),
     description: summary(p.summary),
     sources: [projectFile.get(p.id)],
     jsonld: breadcrumbs(["Projects", "/projects"], [p.title, `/projects/${p.id}`]),
@@ -208,7 +208,7 @@ page("/pro", {
 });
 for (const p of content.pro) {
   page(`/pro/${p.id}`, {
-    title: `${p.title} | Pro Track | ${NAME}`,
+    title: proTitle(p.title),
     description: summary(p.summary),
     type: "article",
     sources: proFiles(p),
@@ -230,7 +230,7 @@ page("/topics", {
 for (const t of topics) {
   const file = topicFile.get(t.slug);
   page(`/topics/${t.slug}`, {
-    title: `${t.title} | ${NAME}`,
+    title: topicTitle(t),
     description: t.description,
     type: "article",
     sources: [file],
@@ -286,7 +286,7 @@ page("/about", {
 });
 page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size and where your code runs.", index: false });
 page("/next", {
-  title: `${content.next.title} | ${NAME}`,
+  title: siteTitle(content.next.page_title ?? content.next.title),
   description: content.next.description,
   type: "article",
   sources: ["content/next.yaml"],
@@ -323,6 +323,14 @@ async function render(p) {
     .replace("</head>", `  ${head}\n  </head>`)
     .replace(ROOT_DIV, () => `<div id="root"><template data-prerendered></template>${app}</div>`);
 }
+
+// Search results cut titles at about 60 characters and descriptions at about 160.
+const MAX_DESCRIPTION = 160;
+const tooLong = [
+  ...pages.filter((p) => titleLength(p.title) > MAX_TITLE).map((p) => `${p.route}: title is ${titleLength(p.title)} characters (max ${MAX_TITLE}): ${p.title}`),
+  ...pages.filter((p) => titleLength(p.description) > MAX_DESCRIPTION).map((p) => `${p.route}: description is ${titleLength(p.description)} characters (max ${MAX_DESCRIPTION}): ${p.description}`),
+];
+if (tooLong.length) throw new Error(`prerender: shorten these (a topic can set page_title):\n${tooLong.join("\n")}`);
 
 const lastmod = new Map();
 let written = 0;

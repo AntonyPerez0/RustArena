@@ -96,6 +96,8 @@ export type ProProject = {
 export type Topic = {
   slug: string;
   title: string;
+  /** A shorter title for the browser tab and search results, when `title` is too long for them. */
+  pageTitle?: string;
   description: string;
   modules: string[];
   body: string;
@@ -122,6 +124,6 @@ export type Content = {
   /** Reference pages at /topics/<slug>. */
   topics: Topic[];
   /** The "Where to go next" page. */
-  next: { title: string; description: string; body: string };
+  next: { title: string; /** A shorter title for search results. */ page_title?: string; description: string; body: string };
   roadmap: RoadmapSection[];
 };

@@ -650,7 +650,7 @@ steps:
           - stdin: "0\n"
             hidden: true
 
-  - title: "Combining iterators: enumerate, zip, chain, flat_map, windows"
+  - title: "Combine iterators: enumerate, zip, chain, flat_map, windows"
     id: iterators-4
     text: |
       The real power of iterators is in combining them. These adapters cover most of what loops with index variables used to do.

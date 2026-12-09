@@ -642,6 +642,7 @@ topics:
 
   - slug: e0502-mutable-and-immutable-borrow
     title: "Rust error E0502: cannot borrow as mutable because it is also borrowed as immutable"
+    page_title: "E0502: cannot borrow as mutable, also borrowed as immutable"
     description: "Why Rust reports E0502 when you modify a Vec or String while a reference to it is alive, and five ways to fix it."
     modules: [borrowing, vectors]
     body: |
@@ -750,6 +751,7 @@ topics:
 
   - slug: e0499-two-mutable-borrows
     title: "Rust error E0499: cannot borrow as mutable more than once at a time"
+    page_title: "E0499: cannot borrow as mutable more than once at a time"
     description: "What E0499 means in Rust, why two &mut references to the same value are forbidden, and fixes like split_at_mut, swap and field borrows."
     modules: [borrowing, slices]
     body: |
@@ -864,6 +866,7 @@ topics:
 
   - slug: e0596-cannot-borrow-as-mutable
     title: "Rust error E0596: cannot borrow as mutable, as it is not declared as mutable"
+    page_title: "Rust E0596: cannot borrow as mutable, not declared mutable"
     description: "Fix Rust's E0596 error: add mut to the variable, take &mut in the function signature, or make a mutating closure mut."
     modules: [borrowing, variables]
     body: |
@@ -1200,6 +1203,7 @@ topics:
 
   - slug: e0507-cannot-move-out-of-borrow
     title: "Rust error E0507: cannot move out of borrowed content (behind a reference)"
+    page_title: "Rust E0507: cannot move out of borrowed content"
     description: "Fix Rust's E0507 cannot move out of index, behind a shared reference: borrow, clone, as_ref, take or mem::replace."
     modules: [borrowing, enums]
     body: |

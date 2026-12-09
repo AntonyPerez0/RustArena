@@ -7,12 +7,13 @@ import { projectById, moduleById } from "../content";
 import { getState, patchProject, useStore } from "../state/store";
 import Markdown from "../components/Markdown";
 import Workbench from "../components/Workbench";
-import { useTitle } from "../lib/title";
+import { useDocumentTitle } from "../lib/title";
+import { projectTitle, siteTitle } from "../lib/page-title.js";
 
 export default function ProjectPage() {
   const { projectId = "" } = useParams();
   const p = projectById.get(projectId);
-  useTitle(p ? `${p.title} (project)` : "Project not found");
+  useDocumentTitle(p ? projectTitle(p.title) : siteTitle("Project not found"));
   const prog = useStore((s) => s.projects[projectId]);
   const completed = prog?.completed ?? [];
   const firstOpen = p ? Math.min(completed.length, p.milestones.length - 1) : 0;

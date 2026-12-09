@@ -414,6 +414,7 @@ topics:
 
   - slug: generics
     title: "Generics in Rust: generic functions, structs and trait bounds"
+    page_title: "Rust generics: generic functions, structs and trait bounds"
     description: "How to write generic functions and structs in Rust, add trait bounds like T: PartialOrd, use where clauses, and why generics cost nothing at run time."
     modules: [generics]
     body: |

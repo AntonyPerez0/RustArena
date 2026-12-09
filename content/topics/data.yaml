@@ -2,6 +2,7 @@
 topics:
   - slug: structs-and-methods
     title: "Structs and impl blocks in Rust: methods and associated functions"
+    page_title: "Rust structs and impl blocks: methods, associated functions"
     description: "How to define a struct in Rust, add methods with impl, choose between &self, &mut self and self, and write a new() constructor."
     modules: [structs, methods]
     body: |
@@ -755,6 +756,7 @@ topics:
 
   - slug: iterating-collections
     title: "Iterating over collections in Rust: iter, iter_mut and into_iter"
+    page_title: "Iterating collections in Rust: iter, iter_mut and into_iter"
     description: "The three ways to loop over a Vec, array or HashMap in Rust: &v (iter), &mut v (iter_mut) and v (into_iter), plus enumerate, zip and rev."
     modules: [vectors, iterators]
     body: |
@@ -874,6 +876,7 @@ topics:
 
   - slug: string-indexing-and-utf8
     title: "Why you can't index a String in Rust (UTF-8, chars and bytes)"
+    page_title: "Why you can't index a Rust String (UTF-8, chars and bytes)"
     description: "Why s[0] doesn't compile for a Rust String, how UTF-8 works, and how to get characters with chars(), char_indices() and safe slicing."
     modules: [strings]
     body: |
