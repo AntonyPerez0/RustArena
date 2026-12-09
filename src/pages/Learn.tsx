@@ -48,29 +48,29 @@ export default function Learn() {
                       <span style={{ width: `${(p.done / Math.max(p.total, 1)) * 100}%` }} />
                     </span>
                   </button>
-                  {isOpen && (
-                    <div className="module-body" id={`module-${m.id}`}>
-                      <p className="muted">{m.summary}</p>
-                      <ol className="steplist">
-                        {m.steps.map((st, i) => {
-                          const sp = s.steps[st.id];
-                          return (
-                            <li key={st.id} className={sp?.done ? "done" : ""}>
-                              <Link to={stepPath(m, st)}>
-                                <span className="step-check" aria-hidden="true">{sp?.done ? <Check className="icon" /> : i + 1}</span>
-                                <span className="step-title">{st.title}</span>
-                                {sp?.done && <span className="visually-hidden"> (done)</span>}
-                                <span className={"kind-tag kind-" + st.kind}>{st.kind === "fill" ? "fill in" : st.mode === "harness" ? "write functions" : st.mode === "test" ? "write tests" : "write a program"}</span>
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                      <div className="muted small">
-                        {drillsByTopic.get(m.id) ?? 0} Deathmatch drills: each one unlocks when you finish the step that teaches it.
-                      </div>
+                  {/* Every module's lesson list is in the page, closed ones hidden: the links are real
+                      <a href>s in the pre-rendered HTML, so crawlers find every lesson from here. */}
+                  <div className="module-body" id={`module-${m.id}`} hidden={!isOpen}>
+                    <p className="muted">{m.summary}</p>
+                    <ol className="steplist">
+                      {m.steps.map((st, i) => {
+                        const sp = s.steps[st.id];
+                        return (
+                          <li key={st.id} className={sp?.done ? "done" : ""}>
+                            <Link to={stepPath(m, st)}>
+                              <span className="step-check" aria-hidden="true">{sp?.done ? <Check className="icon" /> : i + 1}</span>
+                              <span className="step-title">{st.title}</span>
+                              {sp?.done && <span className="visually-hidden"> (done)</span>}
+                              <span className={"kind-tag kind-" + st.kind}>{st.kind === "fill" ? "fill in" : st.mode === "harness" ? "write functions" : st.mode === "test" ? "write tests" : "write a program"}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    <div className="muted small">
+                      {drillsByTopic.get(m.id) ?? 0} Deathmatch drills: each one unlocks when you finish the step that teaches it.
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
