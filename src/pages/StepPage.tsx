@@ -8,7 +8,8 @@ import Markdown from "../components/Markdown";
 import Workbench from "../components/Workbench";
 import TaskCard from "../components/TaskCard";
 import type { Challenge, Step } from "../content/types";
-import { useTitle } from "../lib/title";
+import { useDocumentTitle } from "../lib/title";
+import { siteTitle, stepTitle } from "../lib/page-title.js";
 import { challengesNow, loadChallenges } from "../content/challenges";
 import ShareButton from "../components/ShareButton";
 
@@ -51,7 +52,7 @@ export default function StepPage() {
   const [justPassed, setJustPassed] = useState<string | null>(null);
   const [nextChallenge, setNextChallenge] = useState<number | null>(null);
   const [finishedModule, setFinishedModule] = useState(false);
-  useTitle(m && step ? `${step.title} · ${m.title}` : "Step not found");
+  useDocumentTitle(m && step ? stepTitle(step.title, m.title) : siteTitle("Step not found"));
   useEffect(() => {
     setJustPassed(null);
     setNextChallenge(null);

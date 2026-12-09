@@ -3,13 +3,14 @@ import { Link } from "../lib/router";
 import Markdown from "../components/Markdown";
 import { pro, proById } from "../content";
 import { setProDone, useStore } from "../state/store";
-import { useTitle } from "../lib/title";
+import { useDocumentTitle } from "../lib/title";
+import { proTitle, siteTitle } from "../lib/page-title.js";
 
 export default function ProPage() {
   const { projectId = "" } = useParams();
   const p = proById.get(projectId);
   const done = useStore((s) => !!s.pro[projectId]);
-  useTitle(p ? `${p.title} (Pro Track)` : "Project not found");
+  useDocumentTitle(p ? proTitle(p.title) : siteTitle("Project not found"));
   if (!p) {
     return (
       <div className="page-head">

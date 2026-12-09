@@ -623,6 +623,7 @@ async function buildTopics(modules) {
       if (slugs.has(t.slug)) errors.push(`${where}: duplicate slug`);
       slugs.add(t.slug);
       if ((t.description ?? "").length > 160) warnings.push(`${where}: description is over 160 characters`);
+      if ((t.page_title ?? "").length > 60) errors.push(`${where}: page_title is over 60 characters`);
       if (moduleIds) for (const m of t.modules ?? []) if (!moduleIds.has(m)) errors.push(`${where}: unknown module ${m}`);
       const example = ensureNl(t.example);
       const nondeterministic = /HashMap|HashSet|thread|spawn/.test(example);
@@ -636,7 +637,7 @@ async function buildTopics(modules) {
       const r = res.runs[0];
       if (r.exitCode !== 0 || r.timedOut) errors.push(`${where}: example exits with ${r.exitCode}\n${r.stderr}`);
       if (res.runs.some((x) => x.stdout !== r.stdout)) errors.push(`${where}: example printed different output on different runs`);
-      out.push({ slug: t.slug, title: t.title, description: t.description, modules: t.modules ?? [], body: await checkExamples(where, t.body), example, stdin: t.stdin ?? "", output: r.stdout });
+      out.push({ slug: t.slug, title: t.title, ...(t.page_title ? { pageTitle: t.page_title } : {}), description: t.description, modules: t.modules ?? [], body: await checkExamples(where, t.body), example, stdin: t.stdin ?? "", output: r.stdout });
     }
   }
   return out;

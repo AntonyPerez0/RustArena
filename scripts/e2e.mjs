@@ -17,6 +17,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
+import { MAX_TITLE, stepTitle, titleLength } from "../src/lib/page-title.js";
 
 const DIST = path.resolve("dist");
 const PORT = Number(process.env.E2E_PORT ?? 4789);
@@ -1028,9 +1029,12 @@ await test("SEO: real URLs, per-page metadata and a sitemap", async () => {
   const get = async (p) => (await page.request.get(BASE + p)).text();
   const s = codeStep.s;
   const html = await get(codeStep.path.slice(1) + "/");
-  const escTitle = s.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "(?:'|&#39;)").replace(/"/g, "&quot;");
+  // The lesson's title, shortened to fit a search result when it's long (src/lib/page-title.js).
+  const title = stepTitle(codeStep.s.title, codeStep.m.title);
+  if (!title.startsWith(s.title) || titleLength(title) > MAX_TITLE) throw new Error(`step title doesn't start with the lesson's or is over ${MAX_TITLE} characters: ${title}`);
+  const escTitle = title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   for (const [re, what] of [
-    [new RegExp(`<title>${escTitle} · .* \\(Rust\\) \\| RustArena</title>`), "title"],
+    [new RegExp(`<title>${escTitle}</title>`), "title"],
     [/<meta name="description" content="[^"]{20,}/, "description"],
     [new RegExp(`<link rel="canonical" href="https://[^"]+${codeStep.path}/"`), "canonical"],
     [/<meta property="og:image"/, "og:image"],
@@ -1038,6 +1042,12 @@ await test("SEO: real URLs, per-page metadata and a sitemap", async () => {
     [/"programmingLanguage":"Rust"/, "programming language"],
   ])
     if (!re.test(html)) throw new Error("step page is missing its " + what);
+  // The running app gives the page the same title.
+  await page.goto(BASE + codeStep.path.slice(1) + "/");
+  await page.getByRole("heading", { name: s.title, level: 1 }).waitFor();
+  await page.waitForFunction((t) => document.title === t, title, { timeout: 5000 }).catch(async () => {
+    throw new Error(`the app titles the step page "${await page.title()}", not "${title}"`);
+  });
   const home = await get("");
   if (!/"@type":"Course"/.test(home)) throw new Error("home page has no Course structured data");
   const sitemap = await get("sitemap.xml");

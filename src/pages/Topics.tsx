@@ -4,7 +4,8 @@ import { ChevronRight, TerminalSquare } from "lucide-react";
 import { firstStepPath, moduleById, modules, phases, topicBySlug, topics } from "../content";
 import Markdown from "../components/Markdown";
 import { CodeView } from "../components/highlight";
-import { useTitle } from "../lib/title";
+import { useDocumentTitle, useTitle } from "../lib/title";
+import { siteTitle, topicTitle } from "../lib/page-title.js";
 
 /** The curriculum stage a topic belongs to: the phase of the first module that teaches it. */
 function phaseOf(t: (typeof topics)[number]): string {
@@ -70,7 +71,7 @@ function TryIt({ code, stdin }: { code: string; stdin: string }) {
 export function TopicPage() {
   const { slug = "" } = useParams();
   const t = topicBySlug.get(slug);
-  useTitle(t ? t.title : "Topic not found");
+  useDocumentTitle(t ? topicTitle(t) : siteTitle("Topic not found"));
   if (!t) {
     return (
       <div className="page-head">
