@@ -734,6 +734,7 @@ topics:
 
   - slug: performance-tips
     title: "Rust performance tips: release builds, allocations and iterators"
+    page_title: "Rust performance: release builds, allocations and iterators"
     description: "Practical ways to make Rust code faster: build with --release, measure first, avoid needless clones and allocations, pre-size collections, buffer output."
     modules: [performance]
     body: |
