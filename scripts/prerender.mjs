@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import YAML from "yaml";
 import { loadContent } from "./load-content.mjs";
 import { pageDates } from "./page-dates.mjs";
+import { renderSources } from "./render-sources.mjs";
 import { HOME_TITLE, SITE as NAME, MAX_TITLE, titleLength, siteTitle, stepTitle, projectTitle, proTitle, topicTitle } from "../src/lib/page-title.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -53,13 +54,21 @@ const moduleCount = content.modules.length;
 const stepCount = content.modules.reduce((n, m) => n + m.steps.length, 0);
 
 // ---------------------------------------------------------------- where each page's content comes from
-// A page's <lastmod> (and an article's dates) is when the files its content comes from last
-// changed in git, not the build date. Detail and index pages follow the content files they
-// show (an index, everything it lists); pages whose words are in their component (home,
-// about, playground...) also follow that file. Shared code (the header, footer, page
-// templates) doesn't count: a change there isn't a change to a page's content.
+// Dates come from git, never the build clock.
+//
+// An article's datePublished/dateModified is when the files its content comes from were
+// first committed and last changed: only the words count, not the code that lays them out.
+//
+// A page's sitemap <lastmod> is when its HTML last changed: the later of its content's date
+// and the date of the code that renders it, which is this script, index.html, the app's shell
+// (src/entry-server.tsx and what it imports: header, footer, router...) and the page's own
+// component and what that imports (`template`). Detail and index pages' content is the files
+// they show (an index, everything it lists); pages whose words are in their component (home,
+// about, playground...) follow that file.
 const PAGES_DIR = "src/pages";
-const dates = pageDates(ROOT, ["content", "pro-track", PAGES_DIR]);
+const dates = pageDates(ROOT, ["content", "pro-track", "src", "scripts", "index.html"]);
+const codeOf = renderSources(ROOT);
+const SHELL = ["scripts/prerender.mjs", "index.html", "src/entry-server.tsx"];
 if (dates.shallow) console.warn("prerender: this is a shallow git clone, so pages' dates are only as old as its oldest commit (check out with fetch-depth: 0)");
 /** The YAML files in a content folder, parsed. */
 function yamlFiles(dir) {
@@ -82,9 +91,13 @@ const PRO = ["content/pro.yaml", ...content.pro.map(proReadme)];
 const DRILLS = fs.readdirSync(path.join(ROOT, "content/drills")).map((f) => `content/drills/${f}`);
 
 const pages = [];
-/** `sources`: the files (relative to the repository root) this page's content comes from. */
-function page(route, { title, description, sources = [], index = true, type = "website", jsonld = null }) {
-  pages.push({ route, title, description, sources, index, type, jsonld });
+/**
+ * `sources`: the files (relative to the repository root) this page's content comes from.
+ * `template`: the component in src/pages that renders it, by name.
+ */
+function page(route, { title, description, sources = [], template = null, index = true, type = "website", jsonld = null }) {
+  if (template && !fs.existsSync(path.join(ROOT, tsx(template)))) throw new Error(`prerender: ${route}'s template ${tsx(template)} doesn't exist`);
+  pages.push({ route, title, description, sources, template, index, type, jsonld });
 }
 
 // ---------------------------------------------------------------- structured data
@@ -129,6 +142,7 @@ const courseLd = {
 };
 
 page("/", {
+  template: "Home",
   title: HOME_TITLE,
   description: `Free Rust course: ${stepCount} lessons checked by the real Rust compiler, from println! to ownership, traits, async, testing, web services, projects and a Pro Track.`,
   sources: [tsx("Home"), LESSONS, DRILLS, PROJECTS, PRO],
@@ -136,6 +150,7 @@ page("/", {
 });
 
 page("/learn", {
+  template: "Learn",
   title: `Rust course: all ${moduleCount} modules | ${NAME}`,
   description: `All ${moduleCount} modules and ${stepCount} interactive Rust lessons, from basics through ownership, traits, error handling, concurrency, async, testing and production Rust.`,
   sources: [LESSONS],
@@ -148,6 +163,7 @@ page("/learn", {
 for (const m of content.modules) {
   m.steps.forEach((s, i) => {
     page(stepPath(m, s), {
+      template: "StepPage",
       title: stepTitle(s.title, m.title),
       description: summary(s.text),
       type: "article",
@@ -174,12 +190,14 @@ for (const m of content.modules) {
 }
 
 page("/deathmatch", {
+  template: "Deathmatch",
   title: `Deathmatch: endless Rust drills | ${NAME}`,
   description: `${content.drills.length} quick drills: predict the output, fill the token, spot the bug, will it compile. One life, ranked from Silver I to The Global Elite.`,
   sources: [tsx("Deathmatch"), DRILLS],
 });
 
 page("/projects", {
+  template: "Projects",
   title: `Rust projects for beginners to advanced | ${NAME}`,
   description: `${content.projects.length} Rust projects built milestone by milestone, each checked by the real Rust compiler.`,
   sources: [PROJECTS],
@@ -190,6 +208,7 @@ page("/projects", {
 });
 for (const p of content.projects) {
   page(`/projects/${p.id}`, {
+    template: "ProjectPage",
     title: projectTitle(p.title),
     description: summary(p.summary),
     sources: [projectFile.get(p.id)],
@@ -198,6 +217,7 @@ for (const p of content.projects) {
 }
 
 page("/pro", {
+  template: "Pro",
   title: `Pro Track: professional Rust projects | ${NAME}`,
   description: `${content.pro.length} projects on a real machine with Cargo, Git, clippy, tests, clap, Tokio, axum, SQLx, tracing and criterion, graded by GitHub Actions.`,
   sources: [PRO],
@@ -208,6 +228,7 @@ page("/pro", {
 });
 for (const p of content.pro) {
   page(`/pro/${p.id}`, {
+    template: "ProPage",
     title: proTitle(p.title),
     description: summary(p.summary),
     type: "article",
@@ -219,6 +240,7 @@ for (const p of content.pro) {
 // ---------------------------------------------------------------- topics, visualizations, quizzes
 const topics = content.topics ?? [];
 page("/topics", {
+  template: "Topics",
   title: `Rust topics explained (${topics.length} guides) | ${NAME}`,
   description: "Short, tested explanations of Rust: ownership, borrowing, lifetimes, traits, generics, Option and Result, iterators, smart pointers, async and more.",
   sources: [TOPICS],
@@ -230,6 +252,7 @@ page("/topics", {
 for (const t of topics) {
   const file = topicFile.get(t.slug);
   page(`/topics/${t.slug}`, {
+    template: "Topics",
     title: topicTitle(t),
     description: t.description,
     type: "article",
@@ -259,33 +282,39 @@ for (const t of topics) {
 }
 
 page("/daily", {
+  template: "Daily",
   title: `Daily Rust challenge | ${NAME}`,
   description: "One quick Rust problem a day, the same for everyone. Keep your streak going.",
   sources: [tsx("Daily")],
 });
 page("/placement", {
+  template: "Placement",
   title: `Rust placement quiz: where should you start? | ${NAME}`,
   description: `${(content.placement ?? []).length} quick questions from variables to traits and async that show which Rust lessons you can skip.`,
   sources: [tsx("Placement"), "content/placement.yaml"],
 });
 page("/playground", {
+  template: "Playground",
   title: `Rust Playground: write and run Rust online | ${NAME}`,
   description: "Write, compile and run Rust programs online with the real Rust compiler. Input, command-line arguments, popular crates like serde and tokio, and share links.",
   sources: [tsx("Playground")],
 });
 page("/roadmap", {
+  template: "Roadmap",
   title: `Rust roadmap: what to learn, in order | ${NAME}`,
   description: "Every topic on the community Rust developer roadmap, from basics to async and the ecosystem, mapped to interactive lessons and projects.",
   sources: ["content/roadmap.yaml"],
   jsonld: breadcrumbs(["Roadmap", "/roadmap"]),
 });
 page("/about", {
+  template: "About",
   title: `About RustArena | ${NAME}`,
   description: "What RustArena is, how code runs, your data, and credits: the Rust Playground, Ferris the crab (public domain) and the community Rust roadmap.",
   sources: [tsx("About")],
 });
 page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size and where your code runs.", index: false });
 page("/next", {
+  template: "Next",
   title: siteTitle(content.next.page_title ?? content.next.title),
   description: content.next.description,
   type: "article",
@@ -341,7 +370,8 @@ for (const p of pages) {
   if (p.index) {
     const files = p.sources.flat();
     if (!files.length || files.some((f) => !f)) throw new Error(`prerender: ${p.route} has no content files for its <lastmod>`);
-    lastmod.set(p.route, dates.modified(files).slice(0, 10));
+    if (!p.template) throw new Error(`prerender: ${p.route} has no template for its <lastmod>`);
+    lastmod.set(p.route, dates.modified(files, codeOf(...SHELL, tsx(p.template))).slice(0, 10));
   }
   written++;
 }

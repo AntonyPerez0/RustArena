@@ -18,6 +18,7 @@ import { loadContent } from "./load-content.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
 import { MAX_TITLE, stepTitle, titleLength } from "../src/lib/page-title.js";
+import { renderSources } from "./render-sources.mjs";
 
 const DIST = path.resolve("dist");
 const PORT = Number(process.env.E2E_PORT ?? 4789);
@@ -1272,18 +1273,58 @@ await test("pre-rendered: breadcrumbs, index pages and topic articles have struc
   if (art.datePublished > art.dateModified) throw new Error("the topic was modified before it was published");
 });
 
-await test("pre-rendered: sitemap dates are when each page's content last changed", async () => {
-  // The sitemap's <lastmod> is when a page's content last changed in git, not the build date:
-  // a lesson's is its module file's last commit (or today, if it has uncommitted changes).
+await test("pre-rendered: sitemap dates are when each page's HTML last changed", async () => {
+  // The sitemap's <lastmod> is a git date, not the build date: the later of when a page's
+  // content last changed (a lesson's module file) and when the code that renders it did (the
+  // pre-renderer, index.html, the app's shell and the page's component, with what they import).
+  // A file with uncommitted changes counts as changed today.
   const sitemap = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
   const mods = sitemap.match(/<lastmod>[^<]+<\/lastmod>/g) ?? [];
   if (mods.length !== (sitemap.match(/<loc>/g) ?? []).length) throw new Error("some sitemap URLs have no <lastmod>");
   const file = fs.readdirSync("content/lessons").find((f) => fs.readFileSync(path.join("content/lessons", f), "utf8").match(/^id: (.+)$/m)?.[1].trim() === hello.id);
   const git = (...a) => execFileSync("git", a, { encoding: "utf8", env: { ...process.env, TZ: "UTC" } }).trim();
-  const dirty = git("status", "--porcelain", "--", `content/lessons/${file}`) !== "";
-  const want = dirty ? new Date().toISOString().slice(0, 10) : git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%d", "--", `content/lessons/${file}`);
-  const got = new RegExp(`<loc>[^<]*${L(hello.id, 2)}/</loc><lastmod>([^<]+)</lastmod>`).exec(sitemap)?.[1];
-  if (got !== want) throw new Error(`the lesson's <lastmod> is ${got}, but its content file last changed on ${want}`);
+  const today = new Date().toISOString().slice(0, 10);
+  const dated = (files) => (git("status", "--porcelain", "--", ...files) !== "" ? today : git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%d", "--", ...files));
+  const lessonOf = (route) => new RegExp(`<loc>[^<]*${route}/</loc><lastmod>([^<]+)</lastmod>`).exec(sitemap)?.[1];
+  const contentDate = dated([`content/lessons/${file}`]);
+  const code = renderSources(".")("scripts/prerender.mjs", "index.html", "src/entry-server.tsx", "src/pages/StepPage.tsx");
+  if (!code.includes("src/App.tsx") || !code.includes("src/components/Markdown.tsx")) throw new Error("the lesson's render code misses App.tsx or Markdown.tsx: " + code.join(", "));
+  const codeDate = dated(code);
+  const want = contentDate > codeDate ? contentDate : codeDate;
+  const got = lessonOf(L(hello.id, 2));
+  if (got !== want) throw new Error(`the lesson's <lastmod> is ${got}; its content last changed on ${contentDate} and its render code on ${codeDate}`);
+  // Never later than the newest commit (or today, for uncommitted changes): not the build clock.
+  const newest = git("status", "--porcelain") !== "" ? today : git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%d");
+  const late = mods.map((m) => m.slice(9, -10)).filter((d) => d > newest);
+  if (late.length) throw new Error(`sitemap dates after the newest commit (${newest}): ${late[0]}`);
+});
+
+await test("pre-rendered: the curriculum links every module's lessons, closed modules too", async () => {
+  // Crawlers find every lesson from /learn/: each module's list is real links in the HTML, even
+  // the modules a first visit sees closed (hidden, not left out).
+  const html = distPage("/learn");
+  for (const m of content.modules) {
+    const body = new RegExp(`<div class="module-body" id="module-${m.id}"( hidden="")?>([\\s\\S]*?)</ol>`).exec(html);
+    if (!body) throw new Error(`/learn/ has no lesson list for ${m.id}`);
+    for (const st of m.steps) if (!body[2].includes(`href="${BASE_PATH}${stepPath(m, st).slice(1)}/"`)) throw new Error(`/learn/ doesn't link ${m.id}'s step ${st.slug}`);
+    if (m !== hello && !body[1]) throw new Error(`${m.id} isn't closed on a first visit`);
+  }
+  // For people it's still an accordion: closed modules show only their heading; one opens on click.
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  await pg.goto(BASE + "learn/");
+  const later = content.modules[2];
+  const head = pg.locator(`button[aria-controls="module-${later.id}"]`);
+  const firstLink = pg.locator(`#module-${later.id} a`).first();
+  await head.waitFor();
+  if ((await head.getAttribute("aria-expanded")) !== "false" || (await firstLink.isVisible())) throw new Error(`${later.id} isn't shown closed`);
+  await head.click();
+  await firstLink.waitFor({ state: "visible" });
+  if ((await head.getAttribute("aria-expanded")) !== "true") throw new Error(`${later.id} opened but doesn't say so`);
+  if (await pg.locator(`#module-${hello.id} a`).first().isVisible()) throw new Error("opening a module didn't close the other");
+  await head.click();
+  await firstLink.waitFor({ state: "hidden" });
+  await ctx.close();
 });
 
 await test("symbol bar buttons are named by what they show", async () => {
