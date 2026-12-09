@@ -1,0 +1,1 @@
+import{gt as e}from"./index-Dizik28J.js";var t=e(`play`,[[`polygon`,{points:`6 3 20 12 6 21 6 3`,key:`1oa8hb`}]]);export{t};

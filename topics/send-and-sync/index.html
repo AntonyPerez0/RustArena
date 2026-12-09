@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f0b09" />
+    <script>
+      // Apply the saved theme and text size before anything paints.
+      (function () {
+        var t = "system", z = 1;
+        try {
+          var s = JSON.parse(localStorage.getItem("rustarena-v1") || "{}").settings || {};
+          t = s.theme || "system";
+          z = s.textScale || 1;
+        } catch (e) {}
+        if (t === "system") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var r = document.documentElement;
+        r.setAttribute("data-theme", t);
+        r.style.setProperty("--scale", String(z));
+      })();
+    </script>
+    
+    
+    <script type="module" crossorigin src="/assets/index-Dizik28J.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CRem29Py.css">
+    <link rel="preload" as="font" type="font/woff2" href="/assets/inter-latin-wght-normal-Dx4kXJAl.woff2" crossorigin="">
+    <title>Send and Sync in Rust explained | RustArena</title>
+    <meta name="description" content="What the Send and Sync traits mean in Rust, which types are not Send or Sync (Rc, RefCell, Cell), and how to fix 'cannot be sent between threads safely'." />
+    <link rel="canonical" href="https://rustarena.app/topics/send-and-sync/" />
+    <meta property="og:site_name" content="RustArena" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Send and Sync in Rust explained | RustArena" />
+    <meta property="og:description" content="What the Send and Sync traits mean in Rust, which types are not Send or Sync (Rc, RefCell, Cell), and how to fix 'cannot be sent between threads safely'." />
+    <meta property="og:url" content="https://rustarena.app/topics/send-and-sync/" />
+    <meta property="og:image" content="https://rustarena.app/og-image.png" />
+    <meta property="og:image:alt" content="RustArena: learn Rust by writing real code" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Send and Sync in Rust explained","description":"What the Send and Sync traits mean in Rust, which types are not Send or Sync (Rc, RefCell, Cell), and how to fix 'cannot be sent between threads safely'.","proficiencyLevel":"Beginner","programmingLanguage":"Rust","inLanguage":"en","isAccessibleForFree":true,"url":"https://rustarena.app/topics/send-and-sync/","author":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"publisher":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"datePublished":"2026-10-11T23:46:41.000Z","dateModified":"2026-10-11T23:46:41.000Z","isPartOf":{"@type":"Course","name":"Learn Rust: from zero to job-ready","url":"https://rustarena.app/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rustarena.app/"},{"@type":"ListItem","position":2,"name":"Topics","item":"https://rustarena.app/topics/"},{"@type":"ListItem","position":3,"name":"Send and Sync in Rust explained","item":"https://rustarena.app/topics/send-and-sync/"}]}</script>
+  </head>
+  <body>
+    <div id="root"><template data-prerendered></template><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1c:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1c:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><nav id="main-nav" class="nav" aria-label="Main"><a class="" href="/roadmap/" data-discover="true">Roadmap</a><a class="" href="/learn/" data-discover="true">Learn</a><a class="" href="/deathmatch/" data-discover="true">Deathmatch</a><a class="" href="/daily/" data-discover="true">Daily</a><a class="" href="/projects/" data-discover="true">Projects</a><a class="" href="/playground/" data-discover="true">Playground</a><a class="" href="/pro/" data-discover="true">Pro</a><a class="" href="/profile/" data-discover="true">Profile</a><div class="nav-extra"><a href="/topics/" data-discover="true">Rust topics</a><a href="/placement/" data-discover="true">Placement quiz</a><a href="/settings/" data-discover="true">Settings</a><div class="nav-arenas"><p class="nav-arenas-title">Other Arena sites</p><a href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Rmik:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Rmik:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg>C/C++ Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Java Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Python Arena<span class="visually-hidden"> (opens in a new tab)</span></a></div><div class="nav-theme"><span>Theme</span><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button></div></div></nav><div class="topbar-right"><a class="pill pill-ready" title="Code is compiled with the real Rust compiler on Rust Playground" href="/settings/#runner" data-discover="true"><span class="live-dot" aria-hidden="true"></span> <!-- -->rustc</a><div class="arena-switch"><button type="button" class="arena-switch-btn" aria-expanded="false" aria-controls=":R2s:" title="Other Arena sites"><span class="arena-switch-marks" aria-hidden="true"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Raqs:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Raqs:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="visually-hidden">Other Arena sites</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon arena-switch-chevron" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="arena-pop" id=":R2s:" hidden="" tabindex="-1"><p class="arena-pop-title">Arena sites</p><ul class="arena-list"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2das:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2das:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2tas:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2tas:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div></div><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button><a class="btn btn-primary btn-sm topbar-cta" href="/learn/" data-discover="true">Start learning</a><button class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu icon" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 18h16"></path><path d="M4 6h16"></path></svg></button></div></header><main class="main" id="main" tabindex="-1"><!--$--><article class="topic-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="/topics/" data-discover="true">Topics</a> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg> <span>Concurrency and async</span></nav><h1>Send and Sync in Rust explained</h1><p class="lead">What the Send and Sync traits mean in Rust, which types are not Send or Sync (Rc, RefCell, Cell), and how to fix &#x27;cannot be sent between threads safely&#x27;.</p><div class="md "><p>Rust prevents data races at compile time with two <strong>marker traits</strong> (traits with no methods that describe a property of a type):</p>
+<ul>
+<li><strong><code>Send</code></strong>: a value of this type can be <strong>moved</strong> to another thread.</li>
+<li><strong><code>Sync</code></strong>: a value of this type can be <strong>shared</strong> between threads by reference. Precisely, <code>T</code> is <code>Sync</code> when <code>&amp;T</code> is <code>Send</code>.</li>
+</ul>
+<p>You almost never implement them. They&#39;re <strong>auto traits</strong>: the compiler implements them for your struct or enum automatically when all its fields are <code>Send</code> / <code>Sync</code>. A struct containing an <code>Rc</code> is not <code>Send</code>, because <code>Rc</code> isn&#39;t.</p>
+<h2>Which types are which</h2>
+<table tabindex="0">
+<thead>
+<tr>
+<th>Type</th>
+<th>Send</th>
+<th>Sync</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>i32</code>, <code>String</code>, <code>Vec&lt;T&gt;</code>, <code>Box&lt;T&gt;</code> (of Send/Sync data)</td>
+<td>yes</td>
+<td>yes</td>
+<td>plain owned data</td>
+</tr>
+<tr>
+<td><code>Arc&lt;T&gt;</code> (T: Send + Sync)</td>
+<td>yes</td>
+<td>yes</td>
+<td>atomic reference count</td>
+</tr>
+<tr>
+<td><code>Mutex&lt;T&gt;</code> (T: Send)</td>
+<td>yes</td>
+<td>yes</td>
+<td>the lock serializes access</td>
+</tr>
+<tr>
+<td><code>Rc&lt;T&gt;</code></td>
+<td><strong>no</strong></td>
+<td><strong>no</strong></td>
+<td>non-atomic reference count</td>
+</tr>
+<tr>
+<td><code>RefCell&lt;T&gt;</code>, <code>Cell&lt;T&gt;</code></td>
+<td>yes</td>
+<td><strong>no</strong></td>
+<td>unsynchronized interior mutability</td>
+</tr>
+<tr>
+<td><code>MutexGuard&lt;T&gt;</code></td>
+<td><strong>no</strong></td>
+<td>yes</td>
+<td>must be unlocked on the thread that locked it</td>
+</tr>
+<tr>
+<td>raw pointers <code>*const T</code>, <code>*mut T</code></td>
+<td><strong>no</strong></td>
+<td><strong>no</strong></td>
+<td>the compiler can&#39;t check what they point to</td>
+</tr>
+</tbody></table>
+<h2>The errors</h2>
+<p><code>thread::spawn</code> requires its closure (and everything it captures) to be <code>Send + &#39;static</code>. Moving an <code>Rc</code> into a thread fails:</p>
+<div class="code-fail"><span class="code-fail-tag">does not compile</span><pre tabindex="0"><code class="language-rust"><span class="tk-kw">use</span> std::rc::<span class="tk-type">Rc</span>;
+<span class="tk-kw">use</span> std::thread;
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-kw">let</span> data = <span class="tk-type">Rc</span>::<span class="tk-fn">new</span>(<span class="tk-num">5</span>);
+    <span class="tk-kw">let</span> h = thread::<span class="tk-fn">spawn</span>(<span class="tk-kw">move</span> || {
+        <span class="tk-fn">println!</span>(<span class="tk-str">"{data}"</span>);
+    });
+    h.<span class="tk-fn">join</span>().<span class="tk-fn">unwrap</span>();
+}</code></pre></div>
+<pre class="compiler-msg" tabindex="0"><code>error[E0277]: `Rc&lt;i32>` cannot be sent between threads safely</code></pre>
+<p>The note explains: &quot;within <code>{closure}</code>, the trait <code>Send</code> is not implemented for <code>Rc&lt;i32&gt;</code>&quot;. Fix: use <code>Arc</code>.</p>
+<p>Sharing a <code>RefCell</code> through an <code>Arc</code> fails on <code>Sync</code>:</p>
+<div class="code-fail"><span class="code-fail-tag">does not compile</span><pre tabindex="0"><code class="language-rust"><span class="tk-kw">use</span> std::cell::<span class="tk-type">RefCell</span>;
+<span class="tk-kw">use</span> std::sync::<span class="tk-type">Arc</span>;
+<span class="tk-kw">use</span> std::thread;
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-kw">let</span> data = <span class="tk-type">Arc</span>::<span class="tk-fn">new</span>(<span class="tk-type">RefCell</span>::<span class="tk-fn">new</span>(<span class="tk-num">5</span>));
+    <span class="tk-kw">let</span> d = <span class="tk-type">Arc</span>::<span class="tk-fn">clone</span>(&amp;data);
+    <span class="tk-kw">let</span> h = thread::<span class="tk-fn">spawn</span>(<span class="tk-kw">move</span> || {
+        *d.<span class="tk-fn">borrow_mut</span>() += <span class="tk-num">1</span>;
+    });
+    h.<span class="tk-fn">join</span>().<span class="tk-fn">unwrap</span>();
+}</code></pre></div>
+<pre class="compiler-msg" tabindex="0"><code>error[E0277]: `RefCell&lt;i32>` cannot be shared between threads safely</code></pre>
+<p><code>Arc&lt;T&gt;</code> is only <code>Send</code> if <code>T</code> is <code>Sync</code>, and <code>RefCell</code> isn&#39;t (two threads could both call <code>borrow_mut</code> at once). Fix: <code>Arc&lt;Mutex&lt;T&gt;&gt;</code>, <code>Arc&lt;RwLock&lt;T&gt;&gt;</code>, or an atomic.</p>
+<h2>The thread-safe equivalents</h2>
+<table tabindex="0">
+<thead>
+<tr>
+<th>Single-threaded</th>
+<th>Thread-safe</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Rc&lt;T&gt;</code></td>
+<td><code>Arc&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><code>RefCell&lt;T&gt;</code></td>
+<td><code>Mutex&lt;T&gt;</code> or <code>RwLock&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><code>Cell&lt;u32&gt;</code></td>
+<td><code>AtomicU32</code></td>
+</tr>
+<tr>
+<td><code>Rc&lt;RefCell&lt;T&gt;&gt;</code></td>
+<td><code>Arc&lt;Mutex&lt;T&gt;&gt;</code></td>
+</tr>
+</tbody></table>
+<h2>Send in async code</h2>
+<p><code>tokio::spawn</code> also requires <code>Send</code> futures, because a task can move between worker threads at each <code>.await</code>. Holding an <code>Rc</code> or a <code>std::sync::MutexGuard</code> across an <code>.await</code> makes the future non-<code>Send</code>, and the error reads &quot;future cannot be sent between threads safely&quot;. Drop such values before awaiting, or use <code>Arc</code> and <code>tokio::sync::Mutex</code>.</p>
+<h2>unsafe impl Send</h2>
+<p>Types wrapping raw pointers (FFI handles, custom data structures) can promise thread safety with <code>unsafe impl Send for MyType {}</code>. It&#39;s <code>unsafe</code> because the compiler can no longer check it: you&#39;re vouching that it&#39;s correct. In application code, you should essentially never need it.</p>
+</div><h2 class="h3">Example</h2><pre tabindex="0" class="codeview "><span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->cell<!-- -->::<span class="tk-type">RefCell</span>;
+<span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->rc<!-- -->::<span class="tk-type">Rc</span>;
+<span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->sync<!-- -->::<!-- -->atomic<!-- -->::{<span class="tk-type">AtomicU32</span>, <span class="tk-type">Ordering</span>};
+<span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->sync<!-- -->::{<span class="tk-type">Arc</span>, <span class="tk-type">Mutex</span>};
+<span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->thread<!-- -->;
+
+<span class="tk-kw">fn</span> <!-- -->assert_send<!-- -->&lt;<span class="tk-type">T</span>: <span class="tk-type">Send</span>&gt;(<!-- -->name<!-- -->: &amp;<span class="tk-type">str</span>) {
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{name} is Send&quot;</span>);
+}
+
+<span class="tk-kw">fn</span> <!-- -->assert_sync<!-- -->&lt;<span class="tk-type">T</span>: <span class="tk-type">Sync</span>&gt;(<!-- -->name<!-- -->: &amp;<span class="tk-type">str</span>) {
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{name} is Sync&quot;</span>);
+}
+
+<span class="tk-kw">struct</span> <span class="tk-type">Stats</span> {
+    <!-- -->hits<!-- -->: <span class="tk-type">AtomicU32</span>,
+    <!-- -->names<!-- -->: <span class="tk-type">Mutex</span>&lt;<span class="tk-type">Vec</span>&lt;<span class="tk-type">String</span>&gt;&gt;,
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-fn">assert_send</span>::&lt;<span class="tk-type">String</span>&gt;(<span class="tk-str">&quot;String&quot;</span>);
+    <span class="tk-fn">assert_sync</span>::&lt;<span class="tk-type">Arc</span>&lt;<span class="tk-type">Mutex</span>&lt;<span class="tk-type">Vec</span>&lt;<span class="tk-type">i32</span>&gt;&gt;&gt;&gt;(<span class="tk-str">&quot;Arc&lt;Mutex&lt;Vec&lt;i32&gt;&gt;&gt;&quot;</span>);
+    <span class="tk-fn">assert_send</span>::&lt;<span class="tk-type">RefCell</span>&lt;<span class="tk-type">i32</span>&gt;&gt;(<span class="tk-str">&quot;RefCell&lt;i32&gt;&quot;</span>); <span class="tk-com">// Send, but not Sync</span>
+    <span class="tk-fn">assert_sync</span>::&lt;<span class="tk-type">Stats</span>&gt;(<span class="tk-str">&quot;Stats (all fields are Sync)&quot;</span>);
+
+    <span class="tk-com">// Single-threaded sharing: Rc&lt;RefCell&lt;T&gt;&gt;.</span>
+    <span class="tk-kw">let</span> <!-- -->local<!-- --> = <span class="tk-type">Rc</span>::<span class="tk-fn">new</span>(<span class="tk-type">RefCell</span>::<span class="tk-fn">new</span>(<span class="tk-fn">vec!</span>[<span class="tk-num">1</span>]));
+    <span class="tk-type">Rc</span>::<span class="tk-fn">clone</span>(&amp;<!-- -->local<!-- -->).<span class="tk-fn">borrow_mut</span>().<span class="tk-fn">push</span>(<span class="tk-num">2</span>);
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;local {:?}&quot;</span>, <!-- -->local<!-- -->.<span class="tk-fn">borrow</span>());
+
+    <span class="tk-com">// The thread-safe version: Arc with a Mutex and an atomic.</span>
+    <span class="tk-kw">let</span> <!-- -->stats<!-- --> = <span class="tk-type">Arc</span>::<span class="tk-fn">new</span>(<span class="tk-type">Stats</span> { <!-- -->hits<!-- -->: <span class="tk-type">AtomicU32</span>::<span class="tk-fn">new</span>(<span class="tk-num">0</span>), <!-- -->names<!-- -->: <span class="tk-type">Mutex</span>::<span class="tk-fn">new</span>(<span class="tk-type">Vec</span>::<span class="tk-fn">new</span>()) });
+    <span class="tk-kw">let</span> <!-- -->handles<!-- -->: <span class="tk-type">Vec</span>&lt;<!-- -->_<!-- -->&gt; = [<span class="tk-str">&quot;ferris&quot;</span>, <span class="tk-str">&quot;corro&quot;</span>, <span class="tk-str">&quot;gopher&quot;</span>]
+        .<span class="tk-fn">into_iter</span>()
+        .<span class="tk-fn">map</span>(|<!-- -->name<!-- -->| {
+            <span class="tk-kw">let</span> <!-- -->stats<!-- --> = <span class="tk-type">Arc</span>::<span class="tk-fn">clone</span>(&amp;<!-- -->stats<!-- -->);
+            <!-- -->thread<!-- -->::<span class="tk-fn">spawn</span>(<span class="tk-kw">move</span> || {
+                <!-- -->stats<!-- -->.<!-- -->hits<!-- -->.<span class="tk-fn">fetch_add</span>(<span class="tk-num">1</span>, <span class="tk-type">Ordering</span>::<span class="tk-type">Relaxed</span>);
+                <!-- -->stats<!-- -->.<!-- -->names<!-- -->.<span class="tk-fn">lock</span>().<span class="tk-fn">unwrap</span>().<span class="tk-fn">push</span>(<!-- -->name<!-- -->.<span class="tk-fn">to_uppercase</span>());
+            })
+        })
+        .<span class="tk-fn">collect</span>();
+    <span class="tk-kw">for</span> <!-- -->h<!-- --> <span class="tk-kw">in</span> <!-- -->handles<!-- --> {
+        <!-- -->h<!-- -->.<span class="tk-fn">join</span>().<span class="tk-fn">unwrap</span>();
+    }
+    <span class="tk-kw">let</span> <span class="tk-kw">mut</span> <!-- -->names<!-- --> = <!-- -->stats<!-- -->.<!-- -->names<!-- -->.<span class="tk-fn">lock</span>().<span class="tk-fn">unwrap</span>().<span class="tk-fn">clone</span>();
+    <!-- -->names<!-- -->.<span class="tk-fn">sort</span>();
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{} hits from {names:?}&quot;</span>, <!-- -->stats<!-- -->.<!-- -->hits<!-- -->.<span class="tk-fn">load</span>(<span class="tk-type">Ordering</span>::<span class="tk-type">Relaxed</span>));
+}
+</pre><div class="lbl">output</div><pre class="console" tabindex="0">String is Send
+Arc&lt;Mutex&lt;Vec&lt;i32&gt;&gt;&gt; is Sync
+RefCell&lt;i32&gt; is Send
+Stats (all fields are Sync) is Sync
+local [1, 2]
+3 hits from [&quot;CORRO&quot;, &quot;FERRIS&quot;, &quot;GOPHER&quot;]
+</pre><p><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-terminal icon" aria-hidden="true"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg> Edit and run it in the playground</button></p><section class="card topic-practice"><h2 class="h3">Practice it</h2><ul><li><a href="/learn/threads/spawning-a-thread-and-joining-it/" data-discover="true">Lesson: <!-- -->Threads</a></li><li><a href="/learn/sync/channels-sending-messages-between-threads/" data-discover="true">Lesson: <!-- -->Sharing data between threads</a></li></ul></section><nav aria-label="Related topics" class="topic-related"><h2 class="h3">Related</h2><ul><li><a href="/topics/static-lifetime/" data-discover="true">The &#x27;static lifetime in Rust (&amp;&#x27;static str and T: &#x27;static)</a></li><li><a href="/topics/threads/" data-discover="true">Threads in Rust: thread::spawn, join and move closures</a></li><li><a href="/topics/arc-mutex/" data-discover="true">Arc&lt;Mutex&lt;T&gt;&gt; in Rust: sharing mutable state between threads</a></li><li><a href="/topics/channels/" data-discover="true">Channels in Rust: message passing with mpsc</a></li></ul></nav></article><!--/$--></main><footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R19e:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R19e:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><p>Learn Rust from your first line of code to job-ready, with every exercise checked by the real Rust compiler.</p></div><div class="footer-col"><h2>Learn</h2><ul><li><a href="/roadmap/" data-discover="true">Roadmap</a></li><li><a href="/learn/" data-discover="true">Curriculum</a></li><li><a href="/projects/" data-discover="true">Projects</a></li><li><a href="/pro/" data-discover="true">Pro Track</a></li><li><a href="/topics/" data-discover="true">Rust topics</a></li></ul></div><div class="footer-col"><h2>Practice</h2><ul><li><a href="/deathmatch/" data-discover="true">Deathmatch</a></li><li><a href="/daily/" data-discover="true">Daily challenge</a></li><li><a href="/deathmatch/" data-discover="true">Interview prep</a></li><li><a href="/placement/" data-discover="true">Placement quiz</a></li></ul></div><div class="footer-col"><h2>Tools</h2><ul><li><a href="/playground/" data-discover="true">Playground</a></li><li><a href="/certificate/" data-discover="true">Certificates</a></li><li><a href="/next/" data-discover="true">Where to go next</a></li><li><a href="/settings/" data-discover="true">Settings</a></li></ul></div><div class="footer-col"><h2>Project</h2><ul><li><a href="https://github.com/AntonyPerez0/RustArena" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (<!-- -->opens in a new tab<!-- -->)</span></a></li><li><a href="https://github.com/AntonyPerez0/RustArena/issues/new" target="_blank" rel="noopener noreferrer">Report a problem<span class="visually-hidden"> (<!-- -->opens GitHub in a new tab<!-- -->)</span></a></li><li><a href="/profile/" data-discover="true">Your progress</a></li><li><a href="/about/" data-discover="true">About and credits</a></li></ul></div></div><div class="arena-family"><h2>Arena sites</h2><p>Learn another language the same way, free.</p><ul class="arena-cards"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R17m:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R17m:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1fm:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1fm:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div><div class="footer-bottom"><p>© <!-- -->2026<!-- --> RustArena. Free and open source. Not affiliated with or endorsed by the Rust Foundation or the Rust Project.</p><p>Your progress stays in your browser unless you choose to sync it.</p></div></div></footer></div>
+  </body>
+</html>

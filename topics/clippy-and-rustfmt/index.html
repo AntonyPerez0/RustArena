@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f0b09" />
+    <script>
+      // Apply the saved theme and text size before anything paints.
+      (function () {
+        var t = "system", z = 1;
+        try {
+          var s = JSON.parse(localStorage.getItem("rustarena-v1") || "{}").settings || {};
+          t = s.theme || "system";
+          z = s.textScale || 1;
+        } catch (e) {}
+        if (t === "system") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var r = document.documentElement;
+        r.setAttribute("data-theme", t);
+        r.style.setProperty("--scale", String(z));
+      })();
+    </script>
+    
+    
+    <script type="module" crossorigin src="/assets/index-Dizik28J.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CRem29Py.css">
+    <link rel="preload" as="font" type="font/woff2" href="/assets/inter-latin-wght-normal-Dx4kXJAl.woff2" crossorigin="">
+    <title>Clippy and rustfmt: linting and formatting Rust code</title>
+    <meta name="description" content="How to use cargo clippy and cargo fmt: the most common clippy suggestions with before and after code, lint levels, configuration, and running both in CI." />
+    <link rel="canonical" href="https://rustarena.app/topics/clippy-and-rustfmt/" />
+    <meta property="og:site_name" content="RustArena" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Clippy and rustfmt: linting and formatting Rust code" />
+    <meta property="og:description" content="How to use cargo clippy and cargo fmt: the most common clippy suggestions with before and after code, lint levels, configuration, and running both in CI." />
+    <meta property="og:url" content="https://rustarena.app/topics/clippy-and-rustfmt/" />
+    <meta property="og:image" content="https://rustarena.app/og-image.png" />
+    <meta property="og:image:alt" content="RustArena: learn Rust by writing real code" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Clippy and rustfmt: linting and formatting Rust code","description":"How to use cargo clippy and cargo fmt: the most common clippy suggestions with before and after code, lint levels, configuration, and running both in CI.","proficiencyLevel":"Beginner","programmingLanguage":"Rust","inLanguage":"en","isAccessibleForFree":true,"url":"https://rustarena.app/topics/clippy-and-rustfmt/","author":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"publisher":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"datePublished":"2026-10-11T23:46:41.000Z","dateModified":"2026-12-09T04:45:11.000Z","isPartOf":{"@type":"Course","name":"Learn Rust: from zero to job-ready","url":"https://rustarena.app/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rustarena.app/"},{"@type":"ListItem","position":2,"name":"Topics","item":"https://rustarena.app/topics/"},{"@type":"ListItem","position":3,"name":"Clippy and rustfmt: linting and formatting Rust code","item":"https://rustarena.app/topics/clippy-and-rustfmt/"}]}</script>
+  </head>
+  <body>
+    <div id="root"><template data-prerendered></template><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1c:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1c:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><nav id="main-nav" class="nav" aria-label="Main"><a class="" href="/roadmap/" data-discover="true">Roadmap</a><a class="" href="/learn/" data-discover="true">Learn</a><a class="" href="/deathmatch/" data-discover="true">Deathmatch</a><a class="" href="/daily/" data-discover="true">Daily</a><a class="" href="/projects/" data-discover="true">Projects</a><a class="" href="/playground/" data-discover="true">Playground</a><a class="" href="/pro/" data-discover="true">Pro</a><a class="" href="/profile/" data-discover="true">Profile</a><div class="nav-extra"><a href="/topics/" data-discover="true">Rust topics</a><a href="/placement/" data-discover="true">Placement quiz</a><a href="/settings/" data-discover="true">Settings</a><div class="nav-arenas"><p class="nav-arenas-title">Other Arena sites</p><a href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Rmik:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Rmik:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg>C/C++ Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Java Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Python Arena<span class="visually-hidden"> (opens in a new tab)</span></a></div><div class="nav-theme"><span>Theme</span><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button></div></div></nav><div class="topbar-right"><a class="pill pill-ready" title="Code is compiled with the real Rust compiler on Rust Playground" href="/settings/#runner" data-discover="true"><span class="live-dot" aria-hidden="true"></span> <!-- -->rustc</a><div class="arena-switch"><button type="button" class="arena-switch-btn" aria-expanded="false" aria-controls=":R2s:" title="Other Arena sites"><span class="arena-switch-marks" aria-hidden="true"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Raqs:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Raqs:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="visually-hidden">Other Arena sites</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon arena-switch-chevron" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="arena-pop" id=":R2s:" hidden="" tabindex="-1"><p class="arena-pop-title">Arena sites</p><ul class="arena-list"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2das:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2das:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2tas:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2tas:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div></div><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button><a class="btn btn-primary btn-sm topbar-cta" href="/learn/" data-discover="true">Start learning</a><button class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu icon" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 18h16"></path><path d="M4 6h16"></path></svg></button></div></header><main class="main" id="main" tabindex="-1"><!--$--><article class="topic-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="/topics/" data-discover="true">Topics</a> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg> <span>Rust at work</span></nav><h1>Clippy and rustfmt: linting and formatting Rust code</h1><p class="lead">How to use cargo clippy and cargo fmt: the most common clippy suggestions with before and after code, lint levels, configuration, and running both in CI.</p><div class="md "><p>Two tools come with every Rust installation and are used on virtually every professional Rust project:</p>
+<ul>
+<li><strong>rustfmt</strong> (<code>cargo fmt</code>) formats code in the community style: indentation, line breaks, spacing. Nobody argues about style in code review because nobody formats by hand.</li>
+<li><strong>clippy</strong> (<code>cargo clippy</code>) is a <strong>linter</strong> with hundreds of checks for bugs, slow code, and non-idiomatic patterns, each with an explanation and usually a suggested fix.</li>
+</ul>
+<h2>rustfmt</h2>
+<pre tabindex="0"><code class="language-text">$ cargo fmt            # format the whole project
+$ cargo fmt --check    # CI: fail if anything isn&#39;t formatted
+</code></pre>
+<p>Configure it (rarely) with a <code>rustfmt.toml</code>, for example <code>max_width = 120</code>. Most teams keep the defaults. Set your editor to format on save; rust-analyzer does it for you in VS Code.</p>
+<h2>clippy&#39;s most common suggestions</h2>
+<table tabindex="0">
+<thead>
+<tr>
+<th>Lint</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>needless_return</code></td>
+<td><code>return x;</code> as the last line</td>
+<td><code>x</code></td>
+</tr>
+<tr>
+<td><code>len_zero</code></td>
+<td><code>if v.len() == 0</code></td>
+<td><code>if v.is_empty()</code></td>
+</tr>
+<tr>
+<td><code>needless_range_loop</code></td>
+<td><code>for i in 0..v.len() { v[i] ... }</code></td>
+<td><code>for x in &amp;v</code> or <code>.iter().enumerate()</code></td>
+</tr>
+<tr>
+<td><code>ptr_arg</code></td>
+<td><code>fn f(s: &amp;String)</code>, <code>fn g(v: &amp;Vec&lt;i32&gt;)</code></td>
+<td><code>fn f(s: &amp;str)</code>, <code>fn g(v: &amp;[i32])</code></td>
+</tr>
+<tr>
+<td><code>bool_comparison</code></td>
+<td><code>if done == true</code></td>
+<td><code>if done</code></td>
+</tr>
+<tr>
+<td><code>clone_on_copy</code></td>
+<td><code>x.clone()</code> on an <code>i32</code></td>
+<td><code>x</code></td>
+</tr>
+<tr>
+<td><code>manual_map</code></td>
+<td><code>match opt { Some(x) =&gt; Some(f(x)), None =&gt; None }</code></td>
+<td><code>opt.map(f)</code></td>
+</tr>
+<tr>
+<td><code>collapsible_if</code></td>
+<td><code>if a { if b { ... } }</code></td>
+<td><code>if a &amp;&amp; b { ... }</code></td>
+</tr>
+<tr>
+<td><code>single_match</code></td>
+<td>a <code>match</code> with one arm and <code>_ =&gt; {}</code></td>
+<td><code>if let</code></td>
+</tr>
+<tr>
+<td><code>useless_format</code></td>
+<td><code>format!(&quot;{}&quot;, s)</code></td>
+<td><code>s.to_string()</code></td>
+</tr>
+<tr>
+<td><code>unwrap_or_default</code></td>
+<td><code>.unwrap_or(Vec::new())</code></td>
+<td><code>.unwrap_or_default()</code></td>
+</tr>
+<tr>
+<td><code>map_entry</code></td>
+<td><code>if !m.contains_key(k) { m.insert(k, v) }</code></td>
+<td><code>m.entry(k).or_insert(v)</code></td>
+</tr>
+</tbody></table>
+<p>A clippy warning looks like a compiler warning, with a link to the lint&#39;s documentation:</p>
+<pre tabindex="0"><code class="language-text">warning: length comparison to zero
+ --&gt; src/main.rs:4:8
+  |
+4 |     if names.len() == 0 {
+  |        ^^^^^^^^^^^^^^^^ help: using `is_empty` is clearer and more explicit: `names.is_empty()`
+</code></pre>
+<h2>Lint groups and levels</h2>
+<p>Lints are grouped: <code>clippy::correctness</code> (likely bugs, <strong>deny</strong> by default), <code>suspicious</code>, <code>style</code>, <code>complexity</code> and <code>perf</code> (warn by default), plus opt-in <code>pedantic</code>, <code>nursery</code> and <code>restriction</code>. Adjust them:</p>
+<ul>
+<li>In code: <code>#[allow(clippy::too_many_arguments)]</code> on an item, or better <code>#[expect(clippy::lint_name, reason = &quot;...&quot;)]</code>, which warns you when the exception is no longer needed.</li>
+<li>Project-wide in <code>Cargo.toml</code>:</li>
+</ul>
+<pre tabindex="0"><code class="language-toml">[lints.clippy]
+pedantic = { level = &quot;warn&quot;, priority = -1 }
+unwrap_used = &quot;warn&quot;
+module_name_repetitions = &quot;allow&quot;
+</code></pre>
+<h2>In CI</h2>
+<pre tabindex="0"><code class="language-text">cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+</code></pre>
+<p><code>-D warnings</code> turns every warning into an error, so the main branch stays clean. <code>cargo clippy --fix</code> applies machine-applicable suggestions automatically.</p>
+<h2>Advice</h2>
+<ul>
+<li>Fix clippy warnings as you go; they&#39;re cheap when the code is fresh.</li>
+<li>Read the lint&#39;s explanation before silencing it. Most suggestions also make code faster or clearer.</li>
+<li>Don&#39;t enable all of <code>pedantic</code> on an existing codebase in one go; pick the lints your team agrees on.</li>
+</ul>
+</div><h2 class="h3">Example</h2><pre tabindex="0" class="codeview "><span class="tk-com">// Idiomatic versions of the &quot;before&quot; patterns from the table above.</span>
+<span class="tk-kw">use</span> <!-- -->std<!-- -->::<!-- -->collections<!-- -->::<span class="tk-type">HashMap</span>;
+
+<span class="tk-kw">fn</span> <span class="tk-fn">shout</span>(<!-- -->s<!-- -->: &amp;<span class="tk-type">str</span>) -&gt; <span class="tk-type">String</span> {
+    <!-- -->s<!-- -->.<span class="tk-fn">to_uppercase</span>()
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">total</span>(<!-- -->values<!-- -->: &amp;[<span class="tk-type">i32</span>]) -&gt; <span class="tk-type">i32</span> {
+    <!-- -->values<!-- -->.<span class="tk-fn">iter</span>().<span class="tk-fn">sum</span>()
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">first_long</span>(<!-- -->words<!-- -->: &amp;[&amp;<span class="tk-type">str</span>]) -&gt; <span class="tk-type">Option</span>&lt;<span class="tk-type">usize</span>&gt; {
+    <!-- -->words<!-- -->.<span class="tk-fn">iter</span>().<span class="tk-fn">find</span>(|<!-- -->w<!-- -->| <!-- -->w<!-- -->.<span class="tk-fn">len</span>() &gt; <span class="tk-num">4</span>).<span class="tk-fn">map</span>(|<!-- -->w<!-- -->| <!-- -->w<!-- -->.<span class="tk-fn">len</span>())
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-kw">let</span> <!-- -->names<!-- -->: <span class="tk-type">Vec</span>&lt;<span class="tk-type">String</span>&gt; = <span class="tk-type">Vec</span>::<span class="tk-fn">new</span>();
+    <span class="tk-kw">if</span> <!-- -->names<!-- -->.<span class="tk-fn">is_empty</span>() {
+        <span class="tk-fn">println!</span>(<span class="tk-str">&quot;no names yet&quot;</span>);
+    }
+
+    <span class="tk-kw">let</span> <!-- -->scores<!-- --> = <span class="tk-fn">vec!</span>[<span class="tk-num">3</span>, <span class="tk-num">9</span>, <span class="tk-num">4</span>];
+    <span class="tk-kw">for</span> (<!-- -->i<!-- -->, <!-- -->s<!-- -->) <span class="tk-kw">in</span> <!-- -->scores<!-- -->.<span class="tk-fn">iter</span>().<span class="tk-fn">enumerate</span>() {
+        <span class="tk-fn">println!</span>(<span class="tk-str">&quot;#{i}: {s}&quot;</span>);
+    }
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;total {}&quot;</span>, <span class="tk-fn">total</span>(&amp;<!-- -->scores<!-- -->));
+
+    <span class="tk-kw">let</span> <!-- -->greeting<!-- --> = <span class="tk-type">String</span>::<span class="tk-fn">from</span>(<span class="tk-str">&quot;hello&quot;</span>);
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{}&quot;</span>, <span class="tk-fn">shout</span>(&amp;<!-- -->greeting<!-- -->));
+
+    <span class="tk-kw">let</span> <span class="tk-kw">mut</span> <!-- -->counts<!-- -->: <span class="tk-type">HashMap</span>&lt;&amp;<span class="tk-type">str</span>, <span class="tk-type">u32</span>&gt; = <span class="tk-type">HashMap</span>::<span class="tk-fn">new</span>();
+    <span class="tk-kw">for</span> <!-- -->word<!-- --> <span class="tk-kw">in</span> [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>, <span class="tk-str">&quot;a&quot;</span>] {
+        *<!-- -->counts<!-- -->.<span class="tk-fn">entry</span>(<!-- -->word<!-- -->).<span class="tk-fn">or_insert</span>(<span class="tk-num">0</span>) += <span class="tk-num">1</span>;
+    }
+    <span class="tk-kw">let</span> <span class="tk-kw">mut</span> <!-- -->keys<!-- -->: <span class="tk-type">Vec</span>&lt;<!-- -->_<!-- -->&gt; = <!-- -->counts<!-- -->.<span class="tk-fn">iter</span>().<span class="tk-fn">collect</span>();
+    <!-- -->keys<!-- -->.<span class="tk-fn">sort</span>();
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{keys:?}&quot;</span>);
+
+    <span class="tk-kw">let</span> <!-- -->empty<!-- -->: <span class="tk-type">Option</span>&lt;<span class="tk-type">Vec</span>&lt;<span class="tk-type">i32</span>&gt;&gt; = <span class="tk-type">None</span>;
+    <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{:?} {:?}&quot;</span>, <!-- -->empty<!-- -->.<span class="tk-fn">unwrap_or_default</span>(), <span class="tk-fn">first_long</span>(&amp;[<span class="tk-str">&quot;hi&quot;</span>, <span class="tk-str">&quot;crabby&quot;</span>]));
+}
+</pre><div class="lbl">output</div><pre class="console" tabindex="0">no names yet
+#0: 3
+#1: 9
+#2: 4
+total 16
+HELLO
+[(&quot;a&quot;, 2), (&quot;b&quot;, 1)]
+[] Some(6)
+</pre><p><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-terminal icon" aria-hidden="true"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg> Edit and run it in the playground</button></p><section class="card topic-practice"><h2 class="h3">Practice it</h2><ul><li><a href="/learn/tooling/dbg-and-eprintln-print-debugging-done-right/" data-discover="true">Lesson: <!-- -->Debugging, Docs and Tooling</a></li><li><a href="/learn/hello/your-first-program/" data-discover="true">Lesson: <!-- -->Hello, Rust</a></li></ul></section><nav aria-label="Related topics" class="topic-related"><h2 class="h3">Related</h2><ul><li><a href="/topics/hello-world/" data-discover="true">Hello World in Rust: fn main, println! and Cargo</a></li><li><a href="/topics/println-formatting/" data-discover="true">Rust println! formatting: {}, {:?}, width and precision</a></li><li><a href="/topics/cargo-toml-and-features/" data-discover="true">Cargo.toml explained: dependencies, versions and features</a></li></ul></nav></article><!--/$--></main><footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R19e:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R19e:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><p>Learn Rust from your first line of code to job-ready, with every exercise checked by the real Rust compiler.</p></div><div class="footer-col"><h2>Learn</h2><ul><li><a href="/roadmap/" data-discover="true">Roadmap</a></li><li><a href="/learn/" data-discover="true">Curriculum</a></li><li><a href="/projects/" data-discover="true">Projects</a></li><li><a href="/pro/" data-discover="true">Pro Track</a></li><li><a href="/topics/" data-discover="true">Rust topics</a></li></ul></div><div class="footer-col"><h2>Practice</h2><ul><li><a href="/deathmatch/" data-discover="true">Deathmatch</a></li><li><a href="/daily/" data-discover="true">Daily challenge</a></li><li><a href="/deathmatch/" data-discover="true">Interview prep</a></li><li><a href="/placement/" data-discover="true">Placement quiz</a></li></ul></div><div class="footer-col"><h2>Tools</h2><ul><li><a href="/playground/" data-discover="true">Playground</a></li><li><a href="/certificate/" data-discover="true">Certificates</a></li><li><a href="/next/" data-discover="true">Where to go next</a></li><li><a href="/settings/" data-discover="true">Settings</a></li></ul></div><div class="footer-col"><h2>Project</h2><ul><li><a href="https://github.com/AntonyPerez0/RustArena" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (<!-- -->opens in a new tab<!-- -->)</span></a></li><li><a href="https://github.com/AntonyPerez0/RustArena/issues/new" target="_blank" rel="noopener noreferrer">Report a problem<span class="visually-hidden"> (<!-- -->opens GitHub in a new tab<!-- -->)</span></a></li><li><a href="/profile/" data-discover="true">Your progress</a></li><li><a href="/about/" data-discover="true">About and credits</a></li></ul></div></div><div class="arena-family"><h2>Arena sites</h2><p>Learn another language the same way, free.</p><ul class="arena-cards"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R17m:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R17m:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1fm:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1fm:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div><div class="footer-bottom"><p>© <!-- -->2026<!-- --> RustArena. Free and open source. Not affiliated with or endorsed by the Rust Foundation or the Rust Project.</p><p>Your progress stays in your browser unless you choose to sync it.</p></div></div></footer></div>
+  </body>
+</html>

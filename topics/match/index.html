@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f0b09" />
+    <script>
+      // Apply the saved theme and text size before anything paints.
+      (function () {
+        var t = "system", z = 1;
+        try {
+          var s = JSON.parse(localStorage.getItem("rustarena-v1") || "{}").settings || {};
+          t = s.theme || "system";
+          z = s.textScale || 1;
+        } catch (e) {}
+        if (t === "system") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var r = document.documentElement;
+        r.setAttribute("data-theme", t);
+        r.style.setProperty("--scale", String(z));
+      })();
+    </script>
+    
+    
+    <script type="module" crossorigin src="/assets/index-Dizik28J.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CRem29Py.css">
+    <link rel="preload" as="font" type="font/woff2" href="/assets/inter-latin-wght-normal-Dx4kXJAl.woff2" crossorigin="">
+    <title>Match in Rust: pattern matching explained | RustArena</title>
+    <meta name="description" content="How Rust's match works: literals, ranges, | alternatives, guards, @ bindings, destructuring tuples, structs and enums, and exhaustiveness." />
+    <link rel="canonical" href="https://rustarena.app/topics/match/" />
+    <meta property="og:site_name" content="RustArena" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Match in Rust: pattern matching explained | RustArena" />
+    <meta property="og:description" content="How Rust's match works: literals, ranges, | alternatives, guards, @ bindings, destructuring tuples, structs and enums, and exhaustiveness." />
+    <meta property="og:url" content="https://rustarena.app/topics/match/" />
+    <meta property="og:image" content="https://rustarena.app/og-image.png" />
+    <meta property="og:image:alt" content="RustArena: learn Rust by writing real code" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Match in Rust: pattern matching explained","description":"How Rust's match works: literals, ranges, | alternatives, guards, @ bindings, destructuring tuples, structs and enums, and exhaustiveness.","proficiencyLevel":"Beginner","programmingLanguage":"Rust","inLanguage":"en","isAccessibleForFree":true,"url":"https://rustarena.app/topics/match/","author":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"publisher":{"@type":"Organization","name":"RustArena","url":"https://rustarena.app/"},"datePublished":"2026-10-11T23:35:01.000Z","dateModified":"2026-12-09T04:45:11.000Z","isPartOf":{"@type":"Course","name":"Learn Rust: from zero to job-ready","url":"https://rustarena.app/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rustarena.app/"},{"@type":"ListItem","position":2,"name":"Topics","item":"https://rustarena.app/topics/"},{"@type":"ListItem","position":3,"name":"Match in Rust: pattern matching explained","item":"https://rustarena.app/topics/match/"}]}</script>
+  </head>
+  <body>
+    <div id="root"><template data-prerendered></template><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1c:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1c:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><nav id="main-nav" class="nav" aria-label="Main"><a class="" href="/roadmap/" data-discover="true">Roadmap</a><a class="" href="/learn/" data-discover="true">Learn</a><a class="" href="/deathmatch/" data-discover="true">Deathmatch</a><a class="" href="/daily/" data-discover="true">Daily</a><a class="" href="/projects/" data-discover="true">Projects</a><a class="" href="/playground/" data-discover="true">Playground</a><a class="" href="/pro/" data-discover="true">Pro</a><a class="" href="/profile/" data-discover="true">Profile</a><div class="nav-extra"><a href="/topics/" data-discover="true">Rust topics</a><a href="/placement/" data-discover="true">Placement quiz</a><a href="/settings/" data-discover="true">Settings</a><div class="nav-arenas"><p class="nav-arenas-title">Other Arena sites</p><a href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Rmik:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Rmik:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg>C/C++ Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Java Arena<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Python Arena<span class="visually-hidden"> (opens in a new tab)</span></a></div><div class="nav-theme"><span>Theme</span><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button></div></div></nav><div class="topbar-right"><a class="pill pill-ready" title="Code is compiled with the real Rust compiler on Rust Playground" href="/settings/#runner" data-discover="true"><span class="live-dot" aria-hidden="true"></span> <!-- -->rustc</a><div class="arena-switch"><button type="button" class="arena-switch-btn" aria-expanded="false" aria-controls=":R2s:" title="Other Arena sites"><span class="arena-switch-marks" aria-hidden="true"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":Raqs:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:Raqs:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="visually-hidden">Other Arena sites</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon arena-switch-chevron" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="arena-pop" id=":R2s:" hidden="" tabindex="-1"><p class="arena-pop-title">Arena sites</p><ul class="arena-list"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2das:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2das:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R2tas:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R2tas:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div></div><button class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun icon" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button><a class="btn btn-primary btn-sm topbar-cta" href="/learn/" data-discover="true">Start learning</a><button class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu icon" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 18h16"></path><path d="M4 6h16"></path></svg></button></div></header><main class="main" id="main" tabindex="-1"><!--$--><article class="topic-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="/topics/" data-discover="true">Topics</a> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg> <span>Structuring data</span></nav><h1>Match in Rust: pattern matching explained</h1><p class="lead">How Rust&#x27;s match works: literals, ranges, | alternatives, guards, @ bindings, destructuring tuples, structs and enums, and exhaustiveness.</p><div class="md "><p><code>match</code> compares a value against a list of <strong>patterns</strong>, top to bottom, and runs the first arm that fits. It&#39;s an expression, so it produces a value, and it&#39;s <strong>exhaustive</strong>: every possible value must be covered.</p>
+<pre tabindex="0"><code class="language-rust"><span class="tk-kw">fn</span> <span class="tk-fn">describe</span>(code: <span class="tk-type">u16</span>) -&gt; &amp;<span class="tk-pre">'static</span> <span class="tk-type">str</span> {
+    <span class="tk-kw">match</span> code {
+        <span class="tk-num">200</span> =&gt; <span class="tk-str">"ok"</span>,
+        <span class="tk-num">301</span> | <span class="tk-num">302</span> =&gt; <span class="tk-str">"redirect"</span>,
+        <span class="tk-num">400</span>..=<span class="tk-num">499</span> =&gt; <span class="tk-str">"client error"</span>,
+        <span class="tk-num">500</span>..=<span class="tk-num">599</span> =&gt; <span class="tk-str">"server error"</span>,
+        _ =&gt; <span class="tk-str">"unknown"</span>,
+    }
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-kw">for</span> code <span class="tk-kw">in</span> [<span class="tk-num">200</span>, <span class="tk-num">302</span>, <span class="tk-num">404</span>, <span class="tk-num">503</span>, <span class="tk-num">42</span>] {
+        <span class="tk-fn">println!</span>(<span class="tk-str">"{code}: {}"</span>, <span class="tk-fn">describe</span>(code));
+    }
+}</code></pre>
+<pre tabindex="0"><code class="language-text">200: ok
+302: redirect
+404: client error
+503: server error
+42: unknown
+</code></pre>
+<h2>Pattern cheat sheet</h2>
+<table tabindex="0">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>5</code>, <code>&#39;x&#39;</code>, <code>&quot;quit&quot;</code>, <code>true</code></td>
+<td>that exact literal</td>
+</tr>
+<tr>
+<td><code>1..=9</code>, <code>&#39;a&#39;..=&#39;z&#39;</code></td>
+<td>an inclusive range</td>
+</tr>
+<tr>
+<td><code>A | B</code></td>
+<td>either pattern</td>
+</tr>
+<tr>
+<td><code>n</code> (a name)</td>
+<td>anything, and binds it to <code>n</code></td>
+</tr>
+<tr>
+<td><code>_</code></td>
+<td>anything, binds nothing</td>
+</tr>
+<tr>
+<td><code>(x, 0)</code></td>
+<td>a tuple whose second item is 0</td>
+</tr>
+<tr>
+<td><code>Point { x, y: 0 }</code></td>
+<td>a struct, binding <code>x</code>, requiring <code>y == 0</code></td>
+</tr>
+<tr>
+<td><code>Some(v)</code>, <code>Err(e)</code></td>
+<td>an enum variant, binding its data</td>
+</tr>
+<tr>
+<td><code>[first, .., last]</code></td>
+<td>a slice with at least two elements</td>
+</tr>
+<tr>
+<td><code>n @ 1..=9</code></td>
+<td>a range, also binding the value to <code>n</code></td>
+</tr>
+<tr>
+<td><code>x if x &gt; 100</code></td>
+<td>anything, but only if the <strong>guard</strong> is true</td>
+</tr>
+</tbody></table>
+<h2>Destructuring</h2>
+<p>Patterns take values apart. This works in <code>match</code>, <code>if let</code>, <code>let</code> and function parameters:</p>
+<pre tabindex="0"><code class="language-rust"><span class="tk-kw">match</span> (dx, dy) {
+    (<span class="tk-num">0</span>, <span class="tk-num">0</span>) =&gt; <span class="tk-str">"standing still"</span>,
+    (<span class="tk-num">0</span>, _) =&gt; <span class="tk-str">"vertical"</span>,
+    (_, <span class="tk-num">0</span>) =&gt; <span class="tk-str">"horizontal"</span>,
+    _ =&gt; <span class="tk-str">"diagonal"</span>,
+}</code></pre>
+<p><code>..</code> skips the remaining fields of a struct (<code>Player { name, .. }</code>) or items of a tuple or slice.</p>
+<h2>Exhaustiveness</h2>
+<div class="code-fail"><span class="code-fail-tag">does not compile</span><pre tabindex="0"><code class="language-rust"><span class="tk-kw">enum</span> <span class="tk-type">Direction</span> {
+    <span class="tk-type">North</span>,
+    <span class="tk-type">East</span>,
+    <span class="tk-type">South</span>,
+    <span class="tk-type">West</span>,
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">turn</span>(d: <span class="tk-type">Direction</span>) -&gt; &amp;<span class="tk-pre">'static</span> <span class="tk-type">str</span> {
+    <span class="tk-kw">match</span> d {
+        <span class="tk-type">Direction</span>::<span class="tk-type">North</span> =&gt; <span class="tk-str">"up"</span>,
+        <span class="tk-type">Direction</span>::<span class="tk-type">East</span> =&gt; <span class="tk-str">"right"</span>,
+        <span class="tk-type">Direction</span>::<span class="tk-type">South</span> =&gt; <span class="tk-str">"down"</span>,
+    }
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-fn">println!</span>(<span class="tk-str">"{}"</span>, <span class="tk-fn">turn</span>(<span class="tk-type">Direction</span>::<span class="tk-type">West</span>));
+}</code></pre></div>
+<pre class="compiler-msg" tabindex="0"><code>error[E0004]: non-exhaustive patterns: `Direction::West` not covered</code></pre>
+<p>For integers and strings you can&#39;t list every value, so finish with <code>_ =&gt;</code> (or a name to use the value). For your own enums, prefer listing every variant so that adding one later points you at every <code>match</code> to update.</p>
+<h2>match vs if let</h2>
+<p>When you only care about one pattern, <code>if let</code> is shorter: <code>if let Some(price) = lookup(item) { ... }</code>. Its sibling <code>let ... else</code> handles the &quot;bail out if it doesn&#39;t match&quot; case: <code>let Some(user) = find(id) else { return; };</code>. And <code>matches!(value, pattern)</code> gives a <code>bool</code>.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><p><strong>Matching against a variable.</strong> A plain name in a pattern doesn&#39;t compare, it <strong>binds a new variable</strong> that matches everything:</p>
+<pre tabindex="0"><code class="language-rust"><span class="tk-kw">let</span> target = <span class="tk-num">5</span>;
+<span class="tk-kw">match</span> guess {
+    target =&gt; <span class="tk-fn">println!</span>(<span class="tk-str">"always runs!"</span>), <span class="tk-com">// shadows `target`</span>
+}</code></pre>
+<p>rustc warns &quot;unreachable pattern&quot; for the arms after it. Use a guard: <code>g if g == target =&gt; ...</code>.</p>
+</li>
+<li><p><strong>Arms with different types.</strong> Every arm must produce the same type: E0308, &quot;<code>match</code> arms have incompatible types&quot;.</p>
+</li>
+<li><p><strong>Overlapping ranges</strong> in the wrong order: the first matching arm wins, so put specific patterns before general ones.</p>
+</li>
+</ul>
+</div><h2 class="h3">Example</h2><pre tabindex="0" class="codeview "><span class="tk-pre">#[derive(Debug)]</span>
+<span class="tk-kw">enum</span> <span class="tk-type">Event</span> {
+    <span class="tk-type">Click</span> { <!-- -->x<!-- -->: <span class="tk-type">i32</span>, <!-- -->y<!-- -->: <span class="tk-type">i32</span> },
+    <span class="tk-type">Key</span>(<span class="tk-type">char</span>),
+    <span class="tk-type">Scroll</span>(<span class="tk-type">i32</span>),
+    <span class="tk-type">Resize</span>(<span class="tk-type">u32</span>, <span class="tk-type">u32</span>),
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">handle</span>(<!-- -->e<!-- -->: &amp;<span class="tk-type">Event</span>) -&gt; <span class="tk-type">String</span> {
+    <span class="tk-kw">match</span> <!-- -->e<!-- --> {
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->: <span class="tk-num">0</span>, <!-- -->y<!-- -->: <span class="tk-num">0</span> } =&gt; <span class="tk-type">String</span>::<span class="tk-fn">from</span>(<span class="tk-str">&quot;click at the origin&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->, <!-- -->y<!-- --> } <span class="tk-kw">if</span> *<!-- -->x<!-- --> &lt; <span class="tk-num">0</span> || *<!-- -->y<!-- --> &lt; <span class="tk-num">0</span> =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;click off screen at ({x}, {y})&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->, .. } =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;click in column {x}&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<!-- -->c<!-- --> @ (<span class="tk-str">&#x27;q&#x27;</span> | <span class="tk-str">&#x27;Q&#x27;</span>)) =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;quit key {c:?}&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<!-- -->c<!-- -->) <span class="tk-kw">if</span> <!-- -->c<!-- -->.<span class="tk-fn">is_ascii_digit</span>() =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;digit {c}&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<!-- -->c<!-- -->) =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;key {c}&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Scroll</span>(<span class="tk-num">0</span>) =&gt; <span class="tk-type">String</span>::<span class="tk-fn">from</span>(<span class="tk-str">&quot;no scroll&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Scroll</span>(<!-- -->n<!-- --> @ <span class="tk-num">1</span>..) =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;scroll down {n}&quot;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Scroll</span>(<!-- -->n<!-- -->) =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;scroll up {}&quot;</span>, -<!-- -->n<!-- -->),
+        <span class="tk-type">Event</span>::<span class="tk-type">Resize</span>(<!-- -->w<!-- -->, <!-- -->h<!-- -->) =&gt; <span class="tk-fn">format!</span>(<span class="tk-str">&quot;resize to {w}x{h}&quot;</span>),
+    }
+}
+
+<span class="tk-kw">fn</span> <span class="tk-fn">main</span>() {
+    <span class="tk-kw">let</span> <!-- -->events<!-- --> = [
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->: <span class="tk-num">0</span>, <!-- -->y<!-- -->: <span class="tk-num">0</span> },
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->: -<span class="tk-num">5</span>, <!-- -->y<!-- -->: <span class="tk-num">3</span> },
+        <span class="tk-type">Event</span>::<span class="tk-type">Click</span> { <!-- -->x<!-- -->: <span class="tk-num">40</span>, <!-- -->y<!-- -->: <span class="tk-num">12</span> },
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<span class="tk-str">&#x27;Q&#x27;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<span class="tk-str">&#x27;7&#x27;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Key</span>(<span class="tk-str">&#x27;a&#x27;</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Scroll</span>(<span class="tk-num">3</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Scroll</span>(-<span class="tk-num">2</span>),
+        <span class="tk-type">Event</span>::<span class="tk-type">Resize</span>(<span class="tk-num">800</span>, <span class="tk-num">600</span>),
+    ];
+    <span class="tk-kw">for</span> <!-- -->e<!-- --> <span class="tk-kw">in</span> &amp;<!-- -->events<!-- --> {
+        <span class="tk-fn">println!</span>(<span class="tk-str">&quot;{:&lt;28} -&gt; {}&quot;</span>, <span class="tk-fn">format!</span>(<span class="tk-str">&quot;{e:?}&quot;</span>), <span class="tk-fn">handle</span>(<!-- -->e<!-- -->));
+    }
+
+    <span class="tk-kw">let</span> <!-- -->scores<!-- --> = [<span class="tk-num">72</span>, <span class="tk-num">95</span>, <span class="tk-num">88</span>];
+    <span class="tk-kw">match</span> <!-- -->scores<!-- --> {
+        [<!-- -->first<!-- -->, .., <!-- -->last<!-- -->] =&gt; <span class="tk-fn">println!</span>(<span class="tk-str">&quot;first {first}, last {last}&quot;</span>),
+    }
+}
+</pre><div class="lbl">output</div><pre class="console" tabindex="0">Click { x: 0, y: 0 }         -&gt; click at the origin
+Click { x: -5, y: 3 }        -&gt; click off screen at (-5, 3)
+Click { x: 40, y: 12 }       -&gt; click in column 40
+Key(&#x27;Q&#x27;)                     -&gt; quit key &#x27;Q&#x27;
+Key(&#x27;7&#x27;)                     -&gt; digit 7
+Key(&#x27;a&#x27;)                     -&gt; key a
+Scroll(3)                    -&gt; scroll down 3
+Scroll(-2)                   -&gt; scroll up 2
+Resize(800, 600)             -&gt; resize to 800x600
+first 72, last 88
+</pre><p><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-terminal icon" aria-hidden="true"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></svg> Edit and run it in the playground</button></p><section class="card topic-practice"><h2 class="h3">Practice it</h2><ul><li><a href="/learn/enums/enums-one-of-a-fixed-set-of-variants/" data-discover="true">Lesson: <!-- -->Enums and Option</a></li><li><a href="/learn/patterns/literals-ranges-and/" data-discover="true">Lesson: <!-- -->Patterns and matching</a></li></ul></section><nav aria-label="Related topics" class="topic-related"><h2 class="h3">Related</h2><ul><li><a href="/topics/option-vs-result/" data-discover="true">Option vs Result in Rust: which one should you return?</a></li><li><a href="/topics/enums/" data-discover="true">Enums in Rust: variants that carry data</a></li><li><a href="/topics/option/" data-discover="true">Option in Rust: Some, None and handling missing values</a></li><li><a href="/topics/e0507-cannot-move-out-of-borrow/" data-discover="true">Rust error E0507: cannot move out of borrowed content (behind a reference)</a></li></ul></nav></article><!--/$--></main><footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand"><a class="brand" aria-label="RustArena home" href="/" data-discover="true"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R19e:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R19e:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="brand-name">Rust<b>Arena</b></span></a><p>Learn Rust from your first line of code to job-ready, with every exercise checked by the real Rust compiler.</p></div><div class="footer-col"><h2>Learn</h2><ul><li><a href="/roadmap/" data-discover="true">Roadmap</a></li><li><a href="/learn/" data-discover="true">Curriculum</a></li><li><a href="/projects/" data-discover="true">Projects</a></li><li><a href="/pro/" data-discover="true">Pro Track</a></li><li><a href="/topics/" data-discover="true">Rust topics</a></li></ul></div><div class="footer-col"><h2>Practice</h2><ul><li><a href="/deathmatch/" data-discover="true">Deathmatch</a></li><li><a href="/daily/" data-discover="true">Daily challenge</a></li><li><a href="/deathmatch/" data-discover="true">Interview prep</a></li><li><a href="/placement/" data-discover="true">Placement quiz</a></li></ul></div><div class="footer-col"><h2>Tools</h2><ul><li><a href="/playground/" data-discover="true">Playground</a></li><li><a href="/certificate/" data-discover="true">Certificates</a></li><li><a href="/next/" data-discover="true">Where to go next</a></li><li><a href="/settings/" data-discover="true">Settings</a></li></ul></div><div class="footer-col"><h2>Project</h2><ul><li><a href="https://github.com/AntonyPerez0/RustArena" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (<!-- -->opens in a new tab<!-- -->)</span></a></li><li><a href="https://github.com/AntonyPerez0/RustArena/issues/new" target="_blank" rel="noopener noreferrer">Report a problem<span class="visually-hidden"> (<!-- -->opens GitHub in a new tab<!-- -->)</span></a></li><li><a href="/profile/" data-discover="true">Your progress</a></li><li><a href="/about/" data-discover="true">About and credits</a></li></ul></div></div><div class="arena-family"><h2>Arena sites</h2><p>Learn another language the same way, free.</p><ul class="arena-cards"><li><a class="arena-item" href="https://cpparena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R17m:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R17m:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg><span class="arena-text"><span class="arena-name">C/C++ Arena</span><span class="arena-sub">Learn <!-- -->C and C++<!-- --> <span aria-hidden="true">·</span> <!-- -->cpparena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a class="arena-item" href="https://javaarena.com/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Java Arena</span><span class="arena-sub">Learn <!-- -->Java<!-- --> <span aria-hidden="true">·</span> <!-- -->javaarena.com</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li><li><div class="arena-item arena-here"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id=":R1fm:" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#:R1fm:)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg><span class="arena-text"><span class="arena-name">RustArena</span><span class="arena-sub">You&#x27;re here</span></span></div></li><li><a class="arena-item" href="https://pythonarena.org/" target="_blank" rel="noopener noreferrer"><svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="arena-text"><span class="arena-name">Python Arena</span><span class="arena-sub">Learn <!-- -->Python<!-- --> <span aria-hidden="true">·</span> <!-- -->pythonarena.org</span></span><span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></div><div class="footer-bottom"><p>© <!-- -->2026<!-- --> RustArena. Free and open source. Not affiliated with or endorsed by the Rust Foundation or the Rust Project.</p><p>Your progress stays in your browser unless you choose to sync it.</p></div></div></footer></div>
+  </body>
+</html>
