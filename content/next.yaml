@@ -13,7 +13,7 @@ body: |
   - **Zero To Production in Rust** by Luca Palmieri. Builds a real email-newsletter web service with axum-style tooling, tests and CI. The natural next step after the Pro Track.
   - **Rust for Rustaceans** by Jon Gjengset. For when you're comfortable: API design, unsafe, async internals, and how experienced Rust developers think.
   - **Programming Rust** (O'Reilly) by Blandy, Orendorff and Tindall. A thorough, deep reference of the whole language.
-  - **[Rust Atomics and Locks](https://marabos.nl/atomics/)** by Mara Bos (free online). Concurrency from the ground up, by a Rust library team lead.
+  - **[Rust Atomics and Locks](https://mara.nl/atomics/)** by Mara Bos (free online). Concurrency from the ground up, by a Rust library team lead.
   - **[Asynchronous Programming in Rust](https://rust-lang.github.io/async-book/)** and the **[Tokio tutorial](https://tokio.rs/tokio/tutorial)** (free). How async really works, then how to use it.
   - **[The Rustonomicon](https://doc.rust-lang.org/nomicon/)** (free). The dark arts of unsafe Rust. Read it before you write unsafe code that others depend on.
   - **[The Cargo Book](https://doc.rust-lang.org/cargo/)** and **[Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)** (free). How to structure, document and publish crates the way the community expects.
