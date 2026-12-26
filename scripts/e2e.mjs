@@ -540,6 +540,7 @@ await test("playground: a shared program shows a notice until its code changes",
   await pg.goto(BASE + "playground/");
   await pg.locator(".cm-content").waitFor();
   if (await notice().count()) throw new Error("the notice shows without a shared program");
+  await setEditor('fn main() {\n    println!("my own program");\n}\n', pg);
   await pg.close();
   pg = await ctx.newPage();
   await pg.goto(shareLink({ code: 'fn main() {\n    println!("from a link");\n}\n', stdin: "a" }));
@@ -552,17 +553,25 @@ await test("playground: a shared program shows a notice until its code changes",
     await pg.waitForTimeout(300); // colors fade
     await axe(`shared program notice, ${theme} theme`, pg);
   }
-  // Editing the input, running it and coming back later all keep it.
+  // Editing the input, running it and reloading the link all keep it.
   await pg.getByLabel(/^Input/).fill("other input");
   await pg.getByRole("button", { name: /^Run/ }).click();
   await pg.locator(".playground .console", { hasText: "from a link" }).waitFor({ timeout: 120000 });
   if (!(await notice().isVisible())) throw new Error("the notice went away before the code changed");
-  await pg.close();
-  pg = await ctx.newPage();
-  await pg.goto(BASE + "playground/");
+  await pg.reload();
   await notice().waitFor();
+  // The learner's own program is still there without the link.
+  const own = await ctx.newPage();
+  await own.goto(BASE + "playground/");
+  await own.locator(".cm-content", { hasText: "my own program" }).waitFor();
+  if (await own.locator(".shared-notice").count()) throw new Error("the shared program replaced the learner's own");
+  await own.close();
+  // Changing the code makes it the learner's: it's saved, and a reload doesn't bring the link's back.
   await setEditor('fn main() {\n    println!("mine now");\n}\n', pg);
   await notice().waitFor({ state: "detached" });
+  await pg.reload();
+  await pg.locator(".cm-content", { hasText: "mine now" }).waitFor();
+  if (await notice().count()) throw new Error("the shared program came back after a reload");
   await ctx.close();
 });
 

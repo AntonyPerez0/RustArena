@@ -218,12 +218,19 @@ export default function Playground() {
   const busyRef = useRef(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  // A shared program isn't saved, so the learner's own stays as it was. Changing its code makes it theirs.
   const update = (patch: Partial<Saved>) =>
     setState((s) => {
       const next = { ...s, ...patch };
-      save(next);
+      if (!next.shared) save(next);
       return next;
     });
+
+  /** Replaces the program with the learner's own: the address stops naming the shared one. */
+  const replaceProgram = (patch: Partial<Saved>) => {
+    if (state.shared && location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    update({ ...patch, shared: false });
+  };
 
   // A shared link carries the program in the address: #code=<packed JSON>.
   useEffect(() => {
@@ -326,7 +333,7 @@ export default function Playground() {
             const ex = EXAMPLES[Number(e.target.value)];
             if (!ex) return;
             if (state.code === ex.code || confirm(`Replace your program with the "${ex.name}" example?`)) {
-              update({ code: ex.code, stdin: ex.stdin ?? "", args: ex.args ?? "", shared: false, askFirst: false });
+              replaceProgram({ code: ex.code, stdin: ex.stdin ?? "", args: ex.args ?? "", askFirst: false });
               setResult(null);
             }
           }}
@@ -352,12 +359,12 @@ export default function Playground() {
           <p className="shared-notice">
             <TriangleAlert className="icon" aria-hidden="true" />
             <span>
-              You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it. See{" "}
+              You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it. Your own saved program is kept until you edit this one. See{" "}
               <Link to="/terms">Terms and privacy</Link>.
             </span>
           </p>
         )}
-        <CodeEditor value={state.code} onChange={(v) => update({ code: v, shared: false })} onRun={runFromEditor} diagnostics={result?.diagnostics} minHeight="320px" label="Your Rust program" />
+        <CodeEditor value={state.code} onChange={(v) => replaceProgram({ code: v })} onRun={runFromEditor} diagnostics={result?.diagnostics} minHeight="320px" label="Your Rust program" />
         <SymbolBar container={boxRef} />
         <div className="pg-io">
           <div>
