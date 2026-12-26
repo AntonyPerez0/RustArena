@@ -45,7 +45,7 @@ function CertCard({ c }: { c: Cert }) {
         </div>
       ) : (
         <div className="cert-detail">
-          12 projects built with CMake, Git, sanitizers, unit tests, profiling, threads and sockets, graded by GitHub Actions
+          12 projects built with Cargo and Git: tests, a CLI, a library, concurrency, async, a web API, a database, observability and performance, graded by GitHub Actions
           {c.repo ? ` · ${c.repo}` : ""}
         </div>
       )}
