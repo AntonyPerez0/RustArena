@@ -1,6 +1,6 @@
 import A from "../components/OutLink";
 import { Link } from "../lib/router";
-import { LICENSE_URL, NEW_ISSUE_URL, NOTICES_URL, PACKAGE_LICENSES_URL } from "../lib/site";
+import { CONTACT_EMAIL, CONTACT_URL, LICENSE_URL, NEW_ADVISORY_URL, NEW_ISSUE_URL, NOTICES_URL, PACKAGE_LICENSES_URL } from "../lib/site";
 import { useTitle } from "../lib/title";
 
 // Every sentence here must stay true of the code. If the site starts to store, send or count
@@ -56,8 +56,15 @@ export default function Terms() {
 
       <h2 id="report">Report misuse</h2>
       <p>
-        If you see a link or program that breaks these rules, or something here that you believe infringes your copyright, please <A href={NEW_ISSUE_URL}>report it on GitHub</A>. Reports are
-        public: leave out personal details and the working link, and say what it does. You'll be asked for more if it's needed.
+        If you see a link or program that breaks these rules, or something here that you believe infringes your copyright, please email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>. Say what it
+        does and where you found it, and include the link. Your email is private, unlike a GitHub issue. RustArena can't delete a shared program, because it lives inside its link, so please
+        also report it wherever the link was posted.
+      </p>
+      <p>
+        For a mistake in a lesson, use <A href={NEW_ISSUE_URL}>Report a problem</A>. Those reports are public.
+      </p>
+      <p>
+        Found a security problem in the site itself? Report it privately <A href={NEW_ADVISORY_URL}>on GitHub</A> or by email.
       </p>
 
       <h2 id="licenses">Licenses</h2>
@@ -100,7 +107,11 @@ export default function Terms() {
         <Link to="/certificate">certificate</Link> stays in this browser unless you share the certificate, or export or sync your progress.
       </p>
       <p>
-        Questions about privacy? <A href={NEW_ISSUE_URL}>Ask on GitHub</A>. Questions there are public too, so leave out anything personal.
+        <b>Email.</b> If you email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>, the author receives your address and what you write. Cloudflare forwards the message to the author's inbox. It's
+        used only to answer you and deal with your report, and you can ask for it to be deleted.
+      </p>
+      <p>
+        Questions about privacy: email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>.
       </p>
 
       <h2 id="changes">Changes to these terms</h2>

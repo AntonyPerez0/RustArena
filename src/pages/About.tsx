@@ -1,6 +1,6 @@
 import A from "../components/OutLink";
 import { Link } from "../lib/router";
-import { NOTICES_URL, PACKAGE_LICENSES_URL, REPO_URL } from "../lib/site";
+import { CONTACT_EMAIL, CONTACT_URL, NOTICES_URL, PACKAGE_LICENSES_URL, REPO_URL } from "../lib/site";
 import { useTitle } from "../lib/title";
 
 export default function About() {
@@ -63,6 +63,9 @@ export default function About() {
       <p>
         Found a mistake, a confusing hint, or a correct answer marked wrong? Every exercise has a <b>Report a problem</b> link, or open an issue on{" "}
         <A href={REPO_URL}>GitHub</A>. The lessons are YAML files; the repository's <code>docs/AUTHORING.md</code> explains how to write and check them.
+      </p>
+      <p>
+        Contact: <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>, for misuse, copyright and anything private.
       </p>
     </article>
   );
