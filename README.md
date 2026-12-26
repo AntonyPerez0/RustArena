@@ -36,7 +36,7 @@ From your first `println!` to async web services. No install, no account.
 
 - **The real compiler, borrow checker included.** Every check is compiled by the current stable `rustc` (edition 2024). Its messages are shown with their snippet, a plain-English note for common error codes and a link to the official error index.
 - **The whole course on one page.** The Roadmap page lists every module and project in order, each project where it fits in the course, with your progress.
-- **From zero to job-ready.** Ownership and borrowing, traits, error handling, iterators and async, then Rust at work: serde, anyhow and thiserror, command-line tools and web services. The Pro Track continues on a real machine with the tools Rust teams use.
+- **From your first program to real projects.** Ownership and borrowing, traits, error handling, iterators and async, then Rust at work: serde, anyhow and thiserror, command-line tools and web services. The Pro Track continues on a real machine with the tools Rust teams use.
 - **No install, no account.** RustArena is a static site with no server of its own. Your code runs on the official [Rust Playground](https://play.rust-lang.org), or on your own computer with the local runner.
 
 ## What's inside

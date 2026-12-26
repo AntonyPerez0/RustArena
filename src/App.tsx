@@ -111,7 +111,7 @@ function Footer() {
                 Rust<b>Arena</b>
               </span>
             </Link>
-            <p>Learn Rust from your first line of code to job-ready, with every exercise checked by the real Rust compiler.</p>
+            <p>Learn Rust from your first program to real projects, with every exercise checked by the real Rust compiler.</p>
           </div>
           <FooterCol title="Learn">
             <li><Link to="/roadmap">Roadmap</Link></li>

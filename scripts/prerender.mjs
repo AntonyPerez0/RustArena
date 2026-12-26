@@ -129,7 +129,7 @@ const collection = (route, name, description, items) => ({
 const courseLd = {
   "@context": "https://schema.org",
   "@type": "Course",
-  name: "Learn Rust: from zero to job-ready",
+  name: "Learn Rust: from your first program to real projects",
   description: `A free interactive Rust course with ${moduleCount} modules and ${stepCount} lessons whose exercises are compiled and tested by the real Rust compiler, plus drills, projects and a professional track.`,
   url: SITE + "/",
   isAccessibleForFree: true,

@@ -129,7 +129,7 @@ export default function Home() {
                 <Check className="icon" aria-hidden="true" /> No install, no account
               </li>
               <li>
-                <Check className="icon" aria-hidden="true" /> Beginner to job-ready
+                <Check className="icon" aria-hidden="true" /> From your first program to real projects
               </li>
             </ul>
             {t.done === 0 && s.placed.length === 0 && (
