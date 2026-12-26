@@ -85,8 +85,14 @@ export default function Terms() {
       </p>
       <p>
         <b>When you run code.</b> Check and Run send your code, its input and the exercise's tests to the runner. The Rust Playground is run by the Rust project, not by RustArena, and it
-        receives your IP address like any site you contact. If you choose another runner in Settings, that runner receives them instead. Don't put passwords, personal details or private code
-        in programs you run.
+        receives your IP address like any site you contact. If you choose another runner in Settings, that runner receives them instead. The Rust Playground is a free, shared service with its
+        own limits. If it's busy or stops answering, you can choose another runner in <Link to="/settings#runner">Settings</Link>. Don't put passwords, personal details or private code in
+        programs you run.
+      </p>
+      <p>
+        <b>What you choose to share.</b> Playground links, transfer links, QR codes and certificate links carry their data inside the link, after the # sign. Browsers don't send that part to
+        the site, but anyone who has the link can read it. A certificate link has the name on the certificate in it, and a Pro Track one also has your repository's address if you gave it.
+        Transfer links and progress files include both, and a progress file also has the code saved in your lessons and projects.
       </p>
       <p>
         <b>GitHub sync.</b> If you turn on GitHub sync, your GitHub token is kept in this browser's storage and sent only to GitHub, and your progress and saved code are kept in a secret gist
