@@ -58,8 +58,9 @@ Now `https://rustarena.app` serves the site, `www.rustarena.app` redirects to it
 
 - **Visit counts (no cookies, no consent banner):** in Cloudflare, open **Analytics & Logs > Web Analytics >
   Add a site** and enter `rustarena.app`. Choose the manual JavaScript snippet option and copy the
-  32-character `token` value. Add it as a repository variable named `CF_BEACON_TOKEN`, then run the
-  workflow again.
+  32-character `token` value. The site says it has no analytics, so first change that text in
+  `src/pages/Terms.tsx` and `src/pages/About.tsx`. Then add the token as a repository variable named
+  `CF_BEACON_TOKEN` and run the workflow again.
 - **Cloudflare's proxy (orange cloud):** this is not needed, because GitHub Pages already serves the
   site from a global CDN. If you want Cloudflare's caching or firewall anyway, finish step 4 first.
   Then set **SSL/TLS > Overview** to **Full** (never **Flexible**, which causes an endless redirect
@@ -75,7 +76,7 @@ Browsers keep progress separately for each site address, so progress saved on
 `antonyperez0.github.io` doesn't follow to `rustarena.app` by itself. Once step 3 is done, the old
 address redirects, so its saved progress can no longer be opened. If you (or anyone) already have
 progress worth keeping, do this before step 3: on the old address, open **Profile**, then make a
-transfer link or a private GitHub Gist. After the switch, open the link (or connect the same Gist)
+transfer link or a secret GitHub Gist. After the switch, open the link (or connect the same Gist)
 on the new domain.
 
 ## Going back

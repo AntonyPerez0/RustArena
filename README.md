@@ -53,7 +53,7 @@ From your first `println!` to async web services. No install, no account.
 | **Topics** | 58 short reference pages on the core ideas, each with a compiled and tested example, plus a "Where to go next" page of books, practice sites, projects and job advice. |
 | **Daily challenge, placement quiz and certificates** | One problem a day with a streak, a quiz that lets experienced learners skip ahead, and printable certificates for finishing the course and the Pro Track. |
 | **Comfort** | Light and dark themes in Rust's colors, adjustable text size, a symbol bar for phone keyboards (`&`, `::`, `=>`, `'a`), "Report a problem" on every exercise, and offline reading once visited. |
-| **Your progress** | Saved in the browser. Move it between devices with a transfer link, a QR code, a private GitHub Gist or a file. |
+| **Your progress** | Saved in the browser. Move it between devices with a transfer link, a QR code, a secret GitHub Gist or a file. |
 
 Every feature is described in detail in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -104,7 +104,7 @@ flowchart LR
 - **Where code runs.** The site sends your code to the [Rust Playground](https://play.rust-lang.org), the official service behind the examples in The Rust Programming Language book, which compiles it with the current stable `rustc` (edition 2024, debug build) and runs it.
 - **One request per check.** A small hidden runner starts your program once per test case as a child process, each with its own input, arguments and files, a 2 second time limit and a 64 KB output cap. One request grades every test, and input works even though the Playground has none.
 - **Function and test exercises.** Function exercises append hidden `#[test]`-style functions. "Write the tests" exercises run real `cargo test`, then run again with each planted bug to check that your tests catch it.
-- **Your own runner.** `npm run runner` serves the same API with your own Rust installation, and Settings switches the site to it. It works offline and suits classrooms.
+- **Your own runner.** `npm run runner` serves the same API with your own Rust installation, and Settings switches the site to it. It works offline and suits classrooms. It has no sandbox, so only use it with code you trust; it answers only RustArena's own pages.
 - **Content.** The build compiles and runs every reference solution, worked example and drill through the same wrapper the browser uses, so expected outputs come from real runs.
 
 Running code needs a connection to the Rust Playground, or a runner you host. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#how-code-runs) has the full write-up, with the [known limits](docs/ARCHITECTURE.md#known-limits).
@@ -151,6 +151,7 @@ npm run runner     # optional: run code on this machine instead of the Playgroun
 | `npm run content` | Builds the generated content from `content/**/*.yaml`, compiling and running everything with your Rust toolchain |
 | `npm run runner` | A local stand-in for the Rust Playground on `127.0.0.1:8787` |
 | `npm run build` | Type-checks and builds `dist/` (and the server build in `dist-ssr/`), packs the Pro Track starter, and pre-renders every page |
+| `npm run test:unit` | Tests who the local runner answers, the limits on shared links and how compiler messages are quoted |
 | `npm run test:e2e` | Drives the real UI in headless Chromium, with code run by the local runner, including axe accessibility scans and SEO checks |
 | `npm run check:pro` | Checks every Pro Track grader: the starter must fail and the reference solution must pass |
 
@@ -158,10 +159,11 @@ More on each script, and how to deploy your own copy to GitHub Pages, is in [`do
 
 ## Quality gates
 
-[`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request and every push to `main`, and publishes to GitHub Pages only after the first two of these pass:
+[`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request and every push to `main`, and publishes to GitHub Pages only after the first three of these pass:
 
+- **Unit tests**: who the local runner answers, the limits on shared links and how compiler messages are quoted.
 - **Content build**: every lesson solution, worked example, drill and project milestone compiles and runs with the real Rust compiler, and every expected output must match.
-- **Browser tests**: the real UI in headless Chromium, with axe (WCAG 2.2 AA) on every page type in both themes, phone widths, offline use and SEO checks.
+- **Browser tests**: the real UI in headless Chromium, with axe (WCAG 2.2 AA) on every page type in both themes, phone widths, offline use, the pages' Content-Security-Policy and SEO checks.
 - **Lighthouse**, on pull requests: performance, accessibility, best practices and SEO scores.
 - **Pro Track graders**, when `pro-track/` changes: the untouched starter must fail and the starter plus its solution must pass.
 - **Outside links**, every Monday.
@@ -207,5 +209,8 @@ Found a mistake in a lesson, or an exercise that rejects a correct answer? Every
 - Code is compiled and run by the [Rust Playground](https://play.rust-lang.org), a free, shared service.
 - The curriculum order follows [roadmap.sh/rust](https://roadmap.sh/rust). RustArena is not affiliated with roadmap.sh.
 - **Ferris the crab**, the community's unofficial mascot by Karen Rustad Tölva, is in the public domain (CC0), from [rustacean.net](https://rustacean.net/). The RustArena logo is our own drawing of a crab.
+- The packages, fonts and artwork the site is built with, and their licenses: [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The rules for using the site, and what happens to your data: [Terms and privacy](https://rustarena.app/terms/).
 
 RustArena uses the word "Rust" only to say what it teaches. It isn't affiliated with or endorsed by the Rust Foundation or the Rust Project, and it doesn't use the Rust logo, which is a trademark of the Rust Foundation.
