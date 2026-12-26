@@ -597,7 +597,7 @@ await test("playground: a shared program asks before it first runs on a runner o
 });
 
 await test("playground: a damaged share link, or one that unpacks to far too much, says so and changes nothing", async () => {
-  for (const code of ["AAAA", packed(Buffer.alloc(60_000_000, 32)), packed(JSON.stringify({ code: "x".repeat(1_000_001) }))]) {
+  for (const code of ["AAAA", packed("{}"), packed(Buffer.alloc(60_000_000, 32)), packed(JSON.stringify({ code: "x".repeat(1_000_001) }))]) {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
     const pg = await ctx.newPage();
     await pg.goto(`${BASE}playground/#code=${code}`);

@@ -232,7 +232,8 @@ export default function Playground() {
     unpackText(m[1], MAX_SHARED_BYTES)
       .then((json) => {
         const p = JSON.parse(json);
-        update({ code: String(p.code ?? ""), stdin: String(p.stdin ?? ""), args: String(p.args ?? ""), shared: true, askFirst: true });
+        if (typeof p?.code !== "string") throw new Error("no program");
+        update({ code: p.code, stdin: String(p.stdin ?? ""), args: String(p.args ?? ""), shared: true, askFirst: true });
         setResult(null);
         setStatus("Loaded the shared program. RustArena didn't write or check it.");
       })
