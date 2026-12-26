@@ -61,6 +61,18 @@ export function runnerUrl(): string {
   return (u || DEFAULT_RUNNER).replace(/\/+$/, "");
 }
 
+/** Whether the learner chose another runner than the Rust Playground in Settings. */
+export const isCustomRunner = () => runnerUrl() !== DEFAULT_RUNNER;
+
+/** Whether an address is a server on this computer. */
+export function isThisComputer(url: string): boolean {
+  try {
+    return /^(localhost|127(\.\d+){3}|\[::1\])$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function runnerName(): string {
   const u = runnerUrl();
   if (u === DEFAULT_RUNNER) return "Rust Playground";
@@ -101,7 +113,8 @@ async function callPlayground(code: string, tests: boolean): Promise<PlaygroundR
   } catch (e) {
     // Older Playground deployments only allow cross-site requests to /evaluate.json. It can't run
     // test binaries, but the site's own runner prints everything to stdout, so nothing is lost.
-    if (tests) throw e;
+    // After a timeout the server has the program already, so it isn't sent a second time.
+    if (tests || isTimeout(e)) throw e;
     const legacy = await post(base + "/evaluate.json", { version: "stable", optimize: "0", edition: "2024", code }, 45000);
     if (!legacy.ok) throw new Error(`the server answered ${legacy.status}`);
     const j = (await legacy.json()) as { result?: string; error?: string | null };
@@ -122,8 +135,11 @@ function remember(key: string, v: PlaygroundResponse) {
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
 }
 
+/** `post` gives up on a request by aborting it. */
+const isTimeout = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
+
 function describeError(e: unknown): string {
-  if (e instanceof DOMException && e.name === "AbortError") return "the request timed out (no answer in 45 seconds)";
+  if (isTimeout(e)) return "the request timed out (no answer in 45 seconds)";
   if (e instanceof TypeError) return navigator.onLine === false ? "you're offline. Running code needs an internet connection" : `couldn't reach ${runnerName()} (network error)`;
   return e instanceof Error ? e.message : String(e);
 }

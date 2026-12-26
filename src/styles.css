@@ -389,6 +389,8 @@ button.pill:hover, a.pill:hover { border-color: var(--line-strong); color: var(-
 .t-body { flex: 1; min-width: 0; }
 .t-name { font-weight: 600; font-size: 0.92rem; }
 .t-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.shared-notice { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.75rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-left-width: 4px; border-radius: 10px; background: var(--panel); font-size: 0.92rem; }
+.shared-notice .icon { flex: none; margin-top: 0.2rem; color: var(--accent-fg); }
 .t-note { color: var(--note-fg); font-size: 0.875rem; margin-top: 0.3rem; }
 .warnings { margin-bottom: 0.75rem; }
 .warnings summary { cursor: pointer; color: var(--warn); font-size: 0.875rem; }

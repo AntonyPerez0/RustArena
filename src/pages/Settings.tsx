@@ -4,9 +4,12 @@ import { patchSettings, useStore, type Theme } from "../state/store";
 import { TEXT_SIZES } from "../lib/appearance";
 import { useTitle } from "../lib/title";
 import RunnerBadge from "../components/RunnerBadge";
-import { DEFAULT_RUNNER, compileAndRun, runnerName } from "../runner/client";
+import { DEFAULT_RUNNER, compileAndRun, isThisComputer, runnerName } from "../runner/client";
 
 const LOCAL_RUNNER = "http://localhost:8787";
+
+/** The addresses the site's pages may send code to (the Content-Security-Policy in vite.config.ts). */
+const allowedServer = (url: string) => /^https:\/\/\S+$/.test(url) || (/^http:\/\/(localhost|127\.0\.0\.1)\b\S*$/.test(url) && isThisComputer(url));
 
 /** Where code runs: the Rust Playground, a runner on this computer, or any server speaking its API. */
 function RunnerSettings() {
@@ -35,7 +38,7 @@ function RunnerSettings() {
       </h2>
       <p className="muted small">
         RustArena has no server of its own. When you press Check or Run, your code is sent to a Rust compiler service, compiled with the real <code>rustc</code> (stable, edition 2024, debug
-        build) and run there. Nothing else about you is sent.
+        build) and run there. Your progress isn't sent. Like any site your browser contacts, the service sees your IP address.
       </p>
       <fieldset className="radio-stack">
         <legend className="visually-hidden">Runner</legend>
@@ -45,7 +48,8 @@ function RunnerSettings() {
         </label>
         <label>
           <input type="radio" name="runner" checked={choice === "local"} onChange={() => patchSettings({ runnerUrl: LOCAL_RUNNER })} /> <b>A runner on this computer</b> ({LOCAL_RUNNER}). Uses
-          your own Rust installation: run <code>npm run runner</code> in a copy of the RustArena repository. Works offline.
+          your own Rust installation: run <code>npm run runner</code> in a copy of the RustArena repository. Works offline. <b>It has no sandbox:</b> programs run directly on your computer and
+          can do anything your account can, so only use it with code you trust.
         </label>
         <label>
           <input
@@ -53,17 +57,17 @@ function RunnerSettings() {
             name="runner"
             checked={choice === "custom"}
             onChange={() => {
-              if (custom.trim()) patchSettings({ runnerUrl: custom.trim() });
+              if (allowedServer(custom.trim())) patchSettings({ runnerUrl: custom.trim() });
             }}
           />{" "}
-          <b>Another server</b>, for example a school's or company's own copy of the Rust Playground:
+          <b>Another server</b>, for example a school's or company's own copy of the Rust Playground. Its address starts with <code>https://</code>, unless it's on this computer:
         </label>
         <div className="row runner-custom">
           <label className="visually-hidden" htmlFor="runner-url">
             Server address
           </label>
           <input id="runner-url" className="answer-input" placeholder="https://playground.example.com" value={custom} onChange={(e) => setCustom(e.target.value)} spellCheck={false} />
-          <button className="btn" disabled={!/^https?:\/\/\S+$/.test(custom.trim())} onClick={() => patchSettings({ runnerUrl: custom.trim() })}>
+          <button className="btn" disabled={!allowedServer(custom.trim())} onClick={() => patchSettings({ runnerUrl: custom.trim() })}>
             Use this server
           </button>
         </div>
