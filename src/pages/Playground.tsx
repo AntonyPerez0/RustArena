@@ -6,6 +6,7 @@ import { DiagnosticList, RunnerProblem } from "../components/Results";
 import { runOnly } from "../grader/grade";
 import { MAX_SHARED_BYTES, packText, unpackText } from "../lib/pack";
 import { Link } from "../lib/router";
+import { reportProgramUrl } from "../lib/site";
 import { useTitle } from "../lib/title";
 import { isCustomRunner, isThisComputer, runnerName, runnerUrl } from "../runner/client";
 
@@ -191,6 +192,9 @@ function splitArgs(line: string): string[] {
   return out;
 }
 
+/** The address that opens the playground with a packed program. */
+const shareLink = (packed: string) => `${location.origin}${import.meta.env.BASE_URL}playground/#code=${packed}`;
+
 type Result = Awaited<ReturnType<typeof runOnly>>;
 
 const DAMAGED_LINK = "That share link is damaged, so the program couldn't be loaded.";
@@ -213,6 +217,8 @@ export default function Playground() {
   const [result, setResult] = useState<Result | null>(null);
   const [status, setStatus] = useState("");
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  /** The link the shared program came from. Kept here because following a link to this page drops it from the address. */
+  const [openedLink, setOpenedLink] = useState("");
   /** What went wrong with a share link, if anything. */
   const [linkProblem, setLinkProblem] = useState("");
   const busyRef = useRef(false);
@@ -241,6 +247,7 @@ export default function Playground() {
         const p = JSON.parse(json);
         if (typeof p?.code !== "string") throw new Error("no program");
         update({ code: p.code, stdin: String(p.stdin ?? ""), args: String(p.args ?? ""), shared: true, askFirst: true });
+        setOpenedLink(shareLink(m[1]));
         setResult(null);
         setStatus("Loaded the shared program. RustArena didn't write or check it.");
       })
@@ -281,7 +288,7 @@ export default function Playground() {
       setStatus("This program is too big to share as a link.");
       return;
     }
-    const url = `${location.origin}${import.meta.env.BASE_URL}playground/#code=${packed}`;
+    const url = shareLink(packed);
     setShareUrl(url);
     try {
       if (navigator.share) {
@@ -360,7 +367,7 @@ export default function Playground() {
             <TriangleAlert className="icon" aria-hidden="true" />
             <span>
               You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it. Your own saved program is kept until you edit this one. See{" "}
-              <Link to="/terms">Terms and privacy</Link>.
+              <Link to="/terms">Terms and privacy</Link>. <a href={reportProgramUrl(openedLink)}>Report this program</a>.
             </span>
           </p>
         )}

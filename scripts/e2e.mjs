@@ -547,6 +547,7 @@ await test("playground: a shared program shows a notice until its code changes",
   await notice().getByText("You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it.").waitFor();
   const href = await notice().getByRole("link", { name: "Terms and privacy" }).getAttribute("href");
   if (href !== `${BASE_PATH}terms/`) throw new Error("the notice links to " + href);
+  await notice().getByRole("link", { name: "Report this program" }).waitFor();
   for (const theme of ["dark", "light"]) {
     await pg.emulateMedia({ colorScheme: theme });
     await pg.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
@@ -572,6 +573,33 @@ await test("playground: a shared program shows a notice until its code changes",
   await pg.reload();
   await pg.locator(".cm-content", { hasText: "mine now" }).waitFor();
   if (await notice().count()) throw new Error("the shared program came back after a reload");
+  await ctx.close();
+});
+
+await test("playground: a shared program can be reported by email, with its link when that fits", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const report = async (link) => {
+    const pg = await ctx.newPage();
+    await pg.goto(link);
+    const a = pg.locator(".shared-notice").getByRole("link", { name: "Report this program" });
+    await a.waitFor();
+    return { pg, a, href: await a.getAttribute("href") };
+  };
+  const body = (link) => `What does this program do that it shouldn't?\r\n\r\nWhere did you find the link?\r\n\r\nThe link:\r\n${link}`;
+  const mail = (text) => `mailto:contact@rustarena.app?subject=${encodeURIComponent("Report a shared program on RustArena")}&body=${encodeURIComponent(body(text))}`;
+  const short = shareLink({ code: 'fn main() {\n    println!("a & b = c?");\n}\n' });
+  const { pg, a, href } = await report(short);
+  if (href !== mail(short)) throw new Error("the report link is " + href);
+  // Editing the input keeps the program's own link, and so does the menu's link to this page, which drops it from the address.
+  await pg.getByLabel(/^Input/).fill("other input");
+  await pg.locator("#main-nav").getByRole("link", { name: "Playground" }).click();
+  await pg.waitForFunction(() => !location.hash);
+  if ((await a.getAttribute("href")) !== mail(short)) throw new Error("the report link lost the program's link: " + (await a.getAttribute("href")));
+  // Text that hardly packs, so its link is too long for an email link.
+  const long = shareLink({ code: `// ${Array.from({ length: 80 }, (_, i) => createHash("sha256").update(String(i)).digest("hex")).join("")}\nfn main() {}\n` });
+  if (long.length < 1900) throw new Error("the long link has only " + long.length + " characters");
+  const tooLong = await report(long);
+  if (tooLong.href !== mail("(please paste it here)")) throw new Error("a long program's report link is " + tooLong.href);
   await ctx.close();
 });
 
@@ -1417,6 +1445,24 @@ await test("pre-rendered: every page links to the terms, and About and the terms
   const text = fs.readFileSync(path.join(DIST, file), "utf8");
   for (const name of ["react", "react-router", "marked", "@codemirror/view", "lucide-react", "@fontsource-variable/inter"]) if (!text.includes(`\n${name} `)) throw new Error(`${file} has no ${name}`);
   if (!/WITHOUT WARRANTY OF ANY KIND/.test(text)) throw new Error(`${file} has no license texts`);
+});
+
+await test("pre-rendered: every page has the contact address, and Cloudflare is told to leave it alone", async () => {
+  const link = '<a href="mailto:contact@rustarena.app">';
+  for (const [file, html] of everyPage()) {
+    if (!html.slice(html.indexOf('<footer class="footer">')).includes(`${link}Contact</a>`)) throw new Error(`${file} has no Contact link in its footer`);
+    // Outside the <!--email_off--> pairs, and with no pair inside another or cut short, no address is left.
+    const outside = html.replace(/<!--email_off-->((?:(?!<!--\/?email_off-->)[\s\S])*)<!--\/email_off-->/g, (_, inside) => {
+      if (!/^<a [^>]*>[^<]*<\/a>$/.test(inside)) throw new Error(`${file} has something other than a link between the comments: ${inside}`);
+      return "";
+    });
+    if (/contact@|mailto:|email_off/.test(outside)) throw new Error(`${file} has an email address Cloudflare would rewrite`);
+  }
+  for (const [route, times] of [["/terms", 3], ["/about", 1]]) {
+    const shown = distPage(route).split(`${link}contact@rustarena.app</a>`).length - 1;
+    if (shown !== times) throw new Error(`${route} shows the address ${shown} times, expected ${times}`);
+  }
+  if (!distPage("/terms").includes('href="https://github.com/AntonyPerez0/RustArena/security/advisories/new"')) throw new Error("the terms don't link to private security reports");
 });
 
 await test("security policy: every page has it, and it allows exactly the page's own inline script", async () => {

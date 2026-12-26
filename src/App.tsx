@@ -9,7 +9,7 @@ import { lazyPage } from "./lib/lazyPage";
 import { patchSettings, useStore } from "./state/store";
 import { need, needModule } from "./content";
 import { useAppearance, useResolvedTheme } from "./lib/appearance";
-import { NEW_ISSUE_URL, REPO_URL } from "./lib/site";
+import { CONTACT_URL, NEW_ISSUE_URL, REPO_URL } from "./lib/site";
 
 // Each page's code (and the editor, for pages that have one) loads when the page is first
 // opened, with the content it needs, so no page downloads the whole site.
@@ -143,6 +143,7 @@ function Footer() {
                 Report a problem{ext("opens GitHub in a new tab")}
               </a>
             </li>
+            <li><a href={CONTACT_URL}>Contact</a></li>
             <li><Link to="/profile">Your progress</Link></li>
             <li><Link to="/about">About and credits</Link></li>
             <li><Link to="/terms">Terms and privacy</Link></li>

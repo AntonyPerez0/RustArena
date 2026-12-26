@@ -335,6 +335,12 @@ page("/profile", { title: `Your progress | ${NAME}`, description: "Your saved pr
 // replaces everything in #root, marker included, so tests can tell the two apart.
 const ROOT_DIV = '<div id="root"></div>';
 if (!template.includes(ROOT_DIV)) throw new Error(`dist/index.html has no ${ROOT_DIV} to fill in`);
+/**
+ * Cloudflare, which delivers the site, replaces email addresses in a page's HTML with a link to a
+ * script of its own ("Email Address Obfuscation"), so they don't work without JavaScript. It leaves
+ * alone what is between these comments; each goes around a whole mailto: link.
+ */
+const emailOff = (html) => html.replace(/<a [^>]*href="mailto:[^>]*>[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
 async function render(p) {
   const url = pageUrl(p.route);
   const head = [
@@ -351,7 +357,7 @@ async function render(p) {
     `<meta name="twitter:card" content="summary_large_image" />`,
     ...(p.jsonld ? [].concat(p.jsonld).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`) : []),
   ].join("\n    ");
-  const app = await renderApp(p.route);
+  const app = emailOff(await renderApp(p.route));
   return template
     .replace(/<title>[\s\S]*?<\/title>/, "")
     .replace(/<meta name="description"[^>]*>/, "")

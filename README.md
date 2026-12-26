@@ -202,7 +202,7 @@ RustArena is one of four sites that teach a language the same way, free.
 
 ## Feedback
 
-Found a mistake in a lesson, or an exercise that rejects a correct answer? Every exercise on the site has a "Report a problem" link, or you can [open an issue](https://github.com/AntonyPerez0/RustArena/issues/new) here.
+Found a mistake in a lesson, or an exercise that rejects a correct answer? Every exercise on the site has a "Report a problem" link, or you can [open an issue](https://github.com/AntonyPerez0/RustArena/issues/new) here. For abuse, copyright and private matters, email contact@rustarena.app.
 
 ## License
 
