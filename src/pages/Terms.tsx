@@ -89,7 +89,7 @@ export default function Terms() {
       </p>
       <p>
         <b>Report a problem.</b> On an exercise, this link opens GitHub with a report filled in: the exercise's name and ID, its page if it has one, the code, your last result or answer, and your
-        browser's name and version. GitHub receives these when you open the link, and what you submit there is public. The link at the bottom of each page fills in nothing.
+        browser's name, version and operating system. GitHub receives these when you open the link, and what you submit there is public. The link at the bottom of each page fills in nothing.
       </p>
       <p>
         <b>Children and names.</b> RustArena isn't aimed at children under 13 and doesn't need personal details from anyone. A name you type for a{" "}
