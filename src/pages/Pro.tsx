@@ -4,7 +4,7 @@ import { Link } from "../lib/router";
 import { pro } from "../content";
 import { useStore } from "../state/store";
 import { useTitle } from "../lib/title";
-import { SITE_URL } from "../lib/site";
+import { REPO_URL, SITE_URL } from "../lib/site";
 
 export const STARTER_FILE = "pro/rustarena-pro.tar.gz";
 
@@ -87,7 +87,12 @@ export default function Pro() {
         </ol>
         <p className="muted small">
           Prefer your own machine (Linux, macOS, or Windows with WSL)? <a href={starterUrl()}>Download the starter</a>, extract it into a new Git repository, run{" "}
-          <code>bash tools/setup.sh</code> (it installs Rust with rustup if needed), and push it to GitHub.
+          <code>bash tools/setup.sh</code>, and push it to GitHub. The script installs Rust with rustup if needed, and on Ubuntu and Debian it uses <code>sudo</code> to install Git, SQLite and
+          build tools:{" "}
+          <a href={`${REPO_URL}/blob/main/pro-track/starter/tools/setup.sh`} target="_blank" rel="noopener noreferrer">
+            read it first<span className="visually-hidden"> (opens GitHub in a new tab)</span>
+          </a>
+          .
         </p>
       </section>
 
