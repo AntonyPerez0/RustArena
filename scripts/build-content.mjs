@@ -413,7 +413,7 @@ async function buildLessons() {
     );
     const built = steps.filter(Boolean);
     if (m.steps.length && !built.length) errors.push(`${file}: module ${m.id}: none of its ${m.steps.length} steps built (see the errors above for each step)`);
-    modules.push({ id: m.id, title: m.title, phase: m.phase ?? "", summary: m.summary ?? "", ...(m.roadmap ? { roadmap: m.roadmap } : {}), steps: built });
+    modules.push({ id: m.id, title: m.title, phase: m.phase ?? "", summary: m.summary ?? "", steps: built });
   }
   return modules;
 }
@@ -673,28 +673,6 @@ function buildPro() {
     .filter(Boolean);
 }
 
-// ---------------------------------------------------------------- roadmap
-function buildRoadmap(modules, pro) {
-  const file = path.join(ROOT, "content", "roadmap.yaml");
-  if (!fs.existsSync(file)) return [];
-  const data = YAML.parse(fs.readFileSync(file, "utf8"));
-  const ids = new Set(modules.map((m) => m.id));
-  const used = new Set();
-  for (const s of data.sections ?? []) {
-    if (!s.title || !s.items?.length) errors.push(`content/roadmap.yaml: section needs title and items`);
-    for (const it of s.items ?? []) {
-      for (const p of it.pro ?? []) if (!pro.some((x) => x.id === p)) errors.push(`content/roadmap.yaml: ${it.title}: unknown Pro Track project ${p}`);
-      if (!it.modules?.length && !it.pro?.length && !it.links?.length) errors.push(`content/roadmap.yaml: ${it.title}: needs modules, pro or links`);
-      for (const m of it.modules ?? []) {
-        if (!ids.has(m)) errors.push(`content/roadmap.yaml: ${it.title}: unknown module ${m}`);
-        used.add(m);
-      }
-    }
-  }
-  for (const m of modules) if (!used.has(m.id)) warnings.push(`content/roadmap.yaml: module ${m.id} isn't on the roadmap`);
-  return data.sections ?? [];
-}
-
 // ---------------------------------------------------------------- main
 const t0 = Date.now();
 const modules = await buildLessons();
@@ -714,7 +692,6 @@ if (!ONLY) assignDrillSteps(modules, drills, errors);
 const pro = ONLY ? [] : buildPro();
 const placement = ONLY ? [] : await buildPlacement(modules);
 const topics = await buildTopics(ONLY ? null : modules);
-const roadmap = ONLY ? [] : buildRoadmap(modules, pro);
 let next = null;
 if (!ONLY) {
   // The "Where to go next" page (/next).
@@ -745,7 +722,7 @@ if (ONLY) {
   console.log(`check ok (--only ${ONLY}, nothing written): ${summary} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   process.exit(0);
 }
-const content = { generatedAt: new Date().toISOString(), modules, projects, drills, pro, placement, topics, next, roadmap };
+const content = { generatedAt: new Date().toISOString(), modules, projects, drills, pro, placement, topics, next };
 fs.mkdirSync(path.join(ROOT, "src/generated"), { recursive: true });
 // Extra challenges are only needed on step pages, so they live in their own file that the app
 // loads on demand. The main file keeps a count so progress works before they arrive.

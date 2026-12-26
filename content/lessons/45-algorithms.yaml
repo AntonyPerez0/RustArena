@@ -2,7 +2,6 @@ id: algorithms
 title: Searching, Sorting and Classic Techniques
 phase: "Algorithms and data structures"
 summary: How fast is your code? Big-O, linear and binary search, sorting (and writing your own merge sort), custom orderings, and the interview workhorses two pointers, sliding window and prefix sums.
-roadmap: [Algorithms, Big O Notation, Searching, Sorting]
 steps:
   - title: "Big-O: counting the work"
     id: algorithms-1

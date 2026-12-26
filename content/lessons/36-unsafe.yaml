@@ -2,7 +2,6 @@ id: unsafe
 title: Unsafe Rust
 phase: "Advanced Rust"
 summary: What unsafe really allows, how to wrap it in safe APIs with SAFETY comments, calling C through FFI, global state without static mut, finding undefined behavior with Miri, and why most code at work never needs unsafe at all.
-roadmap: ["Unsafe Rust", "FFI", "Undefined Behavior (UB)"]
 steps:
   - title: What unsafe means, and raw pointers
     id: unsafe-1

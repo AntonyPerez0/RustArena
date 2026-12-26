@@ -2,7 +2,6 @@ id: patterns-idioms
 title: Design Patterns and Idioms
 phase: "Rust at work"
 summary: The patterns experienced Rust developers reach for, and the ones reviewers ask for. Builders, newtypes, state machines, conversions, RAII guards and returned iterators, ending with a real code-review refactor.
-roadmap: [Design Patterns and Idioms, Builder Pattern, RAII, Typestate]
 steps:
   - title: Constructors, Default and builders
     id: patterns-idioms-1

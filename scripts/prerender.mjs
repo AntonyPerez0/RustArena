@@ -301,15 +301,15 @@ page("/playground", {
 });
 page("/roadmap", {
   template: "Roadmap",
-  title: `Rust roadmap: what to learn, in order | ${NAME}`,
-  description: "Every topic on the community Rust developer roadmap, from basics to async and the ecosystem, mapped to interactive lessons and projects.",
-  sources: ["content/roadmap.yaml"],
+  title: `Rust roadmap: every module and project | ${NAME}`,
+  description: `The whole RustArena course in order: ${moduleCount} modules, ${content.projects.length} guided projects and the ${content.pro.length} projects of the Pro Track, with your progress.`,
+  sources: ["scripts/roadmap.mjs", LESSONS, PROJECTS, "content/pro.yaml"],
   jsonld: breadcrumbs(["Roadmap", "/roadmap"]),
 });
 page("/about", {
   template: "About",
   title: `About RustArena | ${NAME}`,
-  description: "What RustArena is, how code runs, your data, and credits: the Rust Playground, Ferris the crab (public domain) and the community Rust roadmap.",
+  description: "What RustArena is, how code runs, your data, and credits, such as the Rust Playground and Ferris the crab (public domain).",
   sources: [tsx("About")],
 });
 page("/terms", {

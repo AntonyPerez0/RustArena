@@ -2,7 +2,6 @@ id: borrowing
 title: Borrowing
 phase: "Ownership"
 summary: Use a value without taking ownership of it. References (&T and &mut T), the "many readers or one writer" rule, and how the borrow checker makes dangling pointers and data races impossible.
-roadmap: [Borrowing, References and Slices, Ownership Rules & Memory Safety]
 steps:
   - title: "References: borrowing a value"
     id: borrowing-1

@@ -1,47 +1,59 @@
 import { Link } from "../lib/router";
-import { Check, CircleDashed, ExternalLink, Briefcase } from "lucide-react";
-import { moduleById, proById, roadmap, stepPath, firstStepPath } from "../content";
+import { Briefcase, Check, CircleDashed, Hammer } from "lucide-react";
+import { InlineMd } from "../components/Markdown";
+import { firstStepPath, moduleById, moduleNumber, roadmap, stepPath } from "../content";
+import type { RoadmapItem, RoadmapSection } from "../content/types";
 import { useStore, type State } from "../state/store";
+import { moduleProgress } from "../state/derived";
 import { useTitle } from "../lib/title";
 
-/** How much of a set of modules is done: steps finished / steps total. */
-function progressOf(s: State, ids: string[]) {
-  let done = 0;
-  let total = 0;
-  for (const id of ids) {
-    const m = moduleById.get(id);
-    if (!m) continue;
-    total += m.steps.length;
-    done += m.steps.filter((st) => s.steps[st.id]?.done).length;
-  }
-  return { done, total };
+type Progress = { done: number; total: number; unit: string };
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function progressOf(s: State, it: RoadmapItem): Progress {
+  if (it.kind === "module") return { ...moduleProgress(s, it.id), unit: "lessons" };
+  if (it.kind === "project") return { done: s.projects[it.id]?.completed.length ?? 0, total: it.size, unit: "milestones" };
+  return { done: s.pro[it.id] ? 1 : 0, total: 1, unit: "projects" };
+}
+const complete = (p: Progress) => p.done >= p.total;
+
+/** Where an entry's link goes: a module's first unfinished lesson (or its start), or the project's page. */
+function targetOf(s: State, it: RoadmapItem): string {
+  if (it.kind !== "module") return `/${it.kind === "pro" ? "pro" : "projects"}/${it.id}`;
+  const m = moduleById.get(it.id);
+  const next = m?.steps.find((st) => !s.steps[st.id]?.done);
+  return m && next ? stepPath(m, next) : firstStepPath(it.id);
 }
 
-/** Where a roadmap topic's link goes: the first unfinished step of its modules, or their start. */
-function targetOf(s: State, ids: string[]): string {
-  for (const id of ids) {
-    const m = moduleById.get(id);
-    const st = m?.steps.find((x) => !s.steps[x.id]?.done);
-    if (m && st) return stepPath(m, st);
-  }
-  return ids[0] ? firstStepPath(ids[0]) : "/learn";
+/** What a section holds, like "Modules 1 to 8, 1 guided project". */
+function contents({ items }: RoadmapSection): string {
+  const nums = items.filter((it) => it.kind === "module").map((it) => moduleNumber(it.id));
+  const guided = items.filter((it) => it.kind === "project").length;
+  const pro = items.filter((it) => it.kind === "pro").length;
+  return [
+    nums.length > 1 ? `Modules ${nums[0]} to ${nums.at(-1)}` : nums.length ? `Module ${nums[0]}` : "",
+    guided ? plural(guided, "guided project") : "",
+    pro ? `${plural(pro, "project")} on a real machine` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
-function Status({ done, total }: { done: number; total: number }) {
-  if (total === 0) return null;
-  if (done >= total)
+function Status({ p }: { p: Progress }) {
+  if (complete(p))
     return (
       <span className="rm-status rm-done" title="Done">
         <Check className="icon" aria-hidden="true" />
         <span className="visually-hidden">(done)</span>
       </span>
     );
-  if (done > 0)
+  if (p.done > 0)
     return (
-      <span className="rm-status rm-part" title={`${done} of ${total} lessons done`}>
-        <span className="rm-pie" style={{ ["--p" as string]: `${Math.round((done / total) * 100)}%` }} aria-hidden="true" />
+      <span className="rm-status rm-part" title={`${p.done} of ${p.total} ${p.unit} done`}>
+        <span className="rm-pie" style={{ ["--p" as string]: `${Math.round((p.done / p.total) * 100)}%` }} aria-hidden="true" />
         <span className="visually-hidden">
-          ({done} of {total} lessons done)
+          ({p.done} of {p.total} {p.unit} done)
         </span>
       </span>
     );
@@ -53,92 +65,68 @@ function Status({ done, total }: { done: number; total: number }) {
   );
 }
 
+function Size({ it }: { it: RoadmapItem }) {
+  if (it.kind === "module") return <>{plural(it.size, "lesson")}</>;
+  if (it.kind === "project")
+    return (
+      <>
+        <Hammer className="icon" aria-hidden="true" /> Guided project, {plural(it.size, "milestone")}
+      </>
+    );
+  return (
+    <>
+      <Briefcase className="icon" aria-hidden="true" /> Pro Track, about {plural(it.size, "hour")}
+    </>
+  );
+}
+
 export default function Roadmap() {
-  useTitle("Rust roadmap: what to learn, in order");
+  useTitle("Rust roadmap: every module and project");
   const s = useStore((x) => x);
-  const all = [...new Set(roadmap.flatMap((sec) => sec.items.flatMap((it) => it.modules ?? [])))];
-  const overall = progressOf(s, all);
+  const all = roadmap.flatMap((sec) => sec.items).map((it) => ({ it, p: progressOf(s, it) }));
+  const lessons = all.filter(({ it }) => it.kind === "module").reduce((sum, { p }) => ({ done: sum.done + p.done, total: sum.total + p.total }), { done: 0, total: 0 });
+  const projects = all.filter(({ it }) => it.kind !== "module");
   return (
     <div className="roadmap">
       <div className="page-head">
         <h1>Rust roadmap</h1>
-        <p className="muted">
-          Every topic on the community <a href="https://roadmap.sh/rust">Rust developer roadmap</a>, in the order this course teaches it, from installing Rust to shipping async web
-          services. Pick any topic to practice it; the marks fill in as you finish lessons.
-        </p>
+        <p className="muted">Every module and project of this course, in order, with your progress. Pick any of them to start there.</p>
         <div className="rm-overall">
           <div className="bar" aria-hidden="true">
-            <div style={{ width: `${(overall.done / Math.max(overall.total, 1)) * 100}%` }} />
+            <div style={{ width: `${(lessons.done / Math.max(lessons.total, 1)) * 100}%` }} />
           </div>
           <span className="small muted">
-            {overall.done} of {overall.total} lessons done
+            {lessons.done} of {lessons.total} lessons and {projects.filter(({ p }) => complete(p)).length} of {projects.length} projects done
           </span>
         </div>
       </div>
       <ol className="rm">
         {roadmap.map((sec, i) => {
-          const ids = [...new Set(sec.items.flatMap((it) => it.modules ?? []))];
-          const p = progressOf(s, ids);
-          const complete = p.total > 0 && p.done >= p.total;
+          const done = sec.items.every((it) => complete(progressOf(s, it)));
           return (
-            <li key={sec.title} className={"rm-section" + (complete ? " rm-section-done" : "")}>
+            <li key={sec.title} className={"rm-section" + (done ? " rm-section-done" : "")}>
               <div className="rm-node" aria-hidden="true">
-                {complete ? <Check className="icon" /> : String(i + 1).padStart(2, "0")}
+                {done ? <Check className="icon" /> : String(i + 1).padStart(2, "0")}
               </div>
               <section className="rm-card" aria-labelledby={`rm-${i}`}>
                 <h2 id={`rm-${i}`} className="h3">
                   {sec.title}
                 </h2>
-                <p className="muted small">{sec.summary}</p>
+                <p className="muted small">{contents(sec)}</p>
                 <ul className="rm-items">
-                  {sec.items.map((it) => {
-                    const mods = it.modules ?? [];
-                    const ip = progressOf(s, mods);
-                    return (
-                      <li key={it.title} className="rm-item">
-                        {mods.length > 0 ? (
-                          <Link to={targetOf(s, mods)} className="rm-topic">
-                            <Status {...ip} />
-                            <span className="rm-topic-title">{it.title}</span>
-                          </Link>
-                        ) : (
-                          <span className="rm-topic rm-topic-plain">
-                            <span className="rm-status rm-ext" aria-hidden="true">
-                              <ExternalLink className="icon" />
-                            </span>
-                            <span className="rm-topic-title">{it.title}</span>
-                          </span>
-                        )}
-                        {(mods.length > 0 || it.note || it.links?.length || it.pro?.length) && (
-                          <div className="rm-meta small">
-                            {mods.length > 0 && (
-                              <span className="muted">
-                                {mods
-                                  .map((id) => moduleById.get(id)?.title)
-                                  .filter(Boolean)
-                                  .join(", ")}
-                              </span>
-                            )}
-                            {it.note && <span className="muted"> {it.note}</span>}
-                            {it.pro?.map((id) => {
-                              const pp = proById.get(id);
-                              return pp ? (
-                                <Link key={id} to={`/pro/${id}`} className="rm-pro">
-                                  <Briefcase className="icon" aria-hidden="true" /> Pro: {pp.title}
-                                </Link>
-                              ) : null;
-                            })}
-                            {it.links?.map((l) => (
-                              <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="rm-link">
-                                {l.label}
-                                <span className="visually-hidden"> (opens in a new tab)</span>
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {sec.items.map((it) => (
+                    <li key={`${it.kind}-${it.id}`} className="rm-item">
+                      <Link to={targetOf(s, it)} className="rm-topic">
+                        <Status p={progressOf(s, it)} />
+                        <span className="rm-topic-title">{it.title}</span>
+                      </Link>
+                      {/* Only the projects' summaries are Markdown, as on their own pages. */}
+                      <p className="rm-summary small">{it.kind === "project" ? <InlineMd text={it.summary} /> : it.summary}</p>
+                      <p className="rm-meta small muted">
+                        <Size it={it} />
+                      </p>
+                    </li>
+                  ))}
                 </ul>
               </section>
             </li>
@@ -146,8 +134,7 @@ export default function Roadmap() {
         })}
       </ol>
       <p className="muted small">
-        This page follows the structure of <a href="https://roadmap.sh/rust">roadmap.sh/rust</a>, a community project RustArena isn't affiliated with. Topics marked with an outside link are
-        specializations beyond this course; <Link to="/next">Where to go next</Link> has more.
+        For what this course doesn't teach, and how to keep going after it, see <Link to="/next">Where to go next</Link>.
       </p>
     </div>
   );

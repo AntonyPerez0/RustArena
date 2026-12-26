@@ -2,7 +2,6 @@ id: advanced-traits
 title: Advanced Traits
 phase: "Advanced Rust"
 summary: The trait features library authors use every day. Associated types, operator traits, supertraits, blanket impls, newtypes and the orphan rule, and typestate APIs that turn wrong calls into compile errors.
-roadmap: ["Trait Bounds and Associated Types", "Advanced Generics & Type-level Programming"]
 steps:
   - title: Associated types versus generic parameters
     id: advanced-traits-1

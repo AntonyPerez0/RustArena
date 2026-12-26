@@ -257,7 +257,7 @@ export default function Home() {
           </div>
           <div className="features">
             <Feature span="wide" to="/learn" icon={<BookOpen className="icon" />} title={`${modules.length} modules, zero to professional`}>
-              Following the Rust roadmap: the basics, then ownership and borrowing, structs and enums, error handling, traits, generics and lifetimes, iterators and
+              The basics, then ownership and borrowing, structs and enums, error handling, traits, generics and lifetimes, iterators and
               closures, smart pointers, concurrency and async, macros and unsafe, then workplace Rust (serde, anyhow and thiserror, CLIs, web services, testing) and
               algorithms for interviews.
             </Feature>
@@ -268,8 +268,8 @@ export default function Home() {
             <Feature to="/projects" icon={<Hammer className="icon" />} title={`${counts.projects} guided projects`}>
               Build real programs milestone by milestone: a todo CLI, a bank ledger, a tokenizer and interpreter, a JSON-backed inventory, a log analyzer and more.
             </Feature>
-            <Feature to="/roadmap" icon={<MapIcon className="icon" />} title="The Rust roadmap">
-              Every topic of the community Rust roadmap, from syntax to async and the ecosystem, mapped to the lessons and projects that teach it.
+            <Feature to="/roadmap" icon={<MapIcon className="icon" />} title="The whole course on one page">
+              Every module and project of this course, in order, with your progress.
             </Feature>
             <Feature to="/playground" icon={<TerminalSquare className="icon" />} title="Playground">
               Run any Rust program with input and arguments, with serde, tokio, anyhow and more available, and share it as a link.

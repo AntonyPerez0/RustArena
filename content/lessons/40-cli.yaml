@@ -2,7 +2,6 @@ id: cli
 title: Building Command-Line Tools
 phase: "Rust at work"
 summary: Write real command-line programs. Arguments and flags, exit codes and stderr, reading files and standard input, and the Config/run structure every Rust CLI uses, plus how clap does the parsing for you.
-roadmap: [CLI Utilities, clap, std::env]
 steps:
   - title: Command-line arguments
     id: cli-1

@@ -44,7 +44,7 @@ export default function About() {
           <A href="https://rustacean.net/">rustacean.net</A>.
         </li>
         <li>
-          The order of the curriculum follows the community <A href="https://roadmap.sh/rust">Rust developer roadmap</A> on roadmap.sh. RustArena isn't affiliated with roadmap.sh.
+          The course was first planned with the help of the community Rust roadmap at <A href="https://roadmap.sh/rust">roadmap.sh/rust</A>. RustArena isn't affiliated with it.
         </li>
         <li>
           Code runs on the <A href="https://github.com/rust-lang/rust-playground">Rust Playground</A>. Error explanations link to the official{" "}

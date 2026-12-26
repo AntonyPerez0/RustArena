@@ -2,7 +2,6 @@ id: sync
 title: Sharing data between threads
 phase: "Concurrency and async"
 summary: The tools threads use to work together. Channels to pass messages, Arc to share data, Mutex and RwLock to change it safely, atomics for counters and flags, OnceLock and LazyLock for global state, and how to avoid deadlocks.
-roadmap: ["Threads, Channels, and Message Passing", "Atomic Operations & Memory Barriers"]
 steps:
   - title: "Channels: sending messages between threads"
     id: sync-1

@@ -2,7 +2,6 @@ id: performance
 title: Performance
 phase: "Advanced Rust"
 summary: Honest, measured performance work. Pick the right algorithm and collection first, then cut needless clones and allocations, lean on zero-cost iterators and Cow, and learn the release builds, benchmarks and profilers that tell you where the time really goes.
-roadmap: ["Performance and Profiling", "Criterion.rs", "Benchmarking"]
 steps:
   - title: Measure first, and fix the algorithm first
     id: performance-1

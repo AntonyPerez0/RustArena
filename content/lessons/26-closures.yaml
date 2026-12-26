@@ -2,7 +2,6 @@ id: closures
 title: Closures
 phase: "Idiomatic Rust"
 summary: Small anonymous functions that can use the variables around them. Closure syntax, capturing by borrow, mutable borrow and move, the Fn/FnMut/FnOnce traits, and passing closures into and out of functions.
-roadmap: [Closures, Functions and Method Syntax]
 steps:
   - title: Your first closure
     id: closures-1

@@ -17,6 +17,7 @@ import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
+import { buildRoadmap } from "./roadmap.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
 import { MAX_TITLE, stepTitle, titleLength } from "../src/lib/page-title.js";
@@ -687,12 +688,20 @@ await test("progress persisted in localStorage", async () => {
   if (!s.steps[hello.steps[0].id]?.done) throw new Error("the first step was not saved as done");
 });
 
-await test("roadmap: topics link to lessons and show progress", async () => {
+await test("roadmap: every module and project in the course's order, with links and progress", async () => {
   await go("/roadmap");
   await page.getByRole("heading", { name: "Rust roadmap", level: 1 }).waitFor();
-  const sections = await page.locator(".rm-section").count();
-  if (sections !== content.roadmap.length) throw new Error(`${sections} sections for ${content.roadmap.length} in the roadmap`);
-  await page.locator(".rm-part, .rm-done").first().waitFor();
+  const want = buildRoadmap(content);
+  const sections = await page.locator(".rm-section h2").allTextContents();
+  if (sections.join("|") !== want.map((s) => s.title).join("|")) throw new Error("sections: " + sections.join(", "));
+  const titles = await page.locator(".rm-topic-title").allTextContents();
+  if (titles.join("|") !== want.flatMap((s) => s.items.map((it) => it.title)).join("|")) throw new Error("entries: " + titles.join(", "));
+  const linked = await page.locator(".rm-topic").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  for (const p of content.projects) if (!linked.includes(`${BASE_PATH}projects/${p.id}/`)) throw new Error("no link to the project " + p.id);
+  for (const p of content.pro) if (!linked.includes(`${BASE_PATH}pro/${p.id}/`)) throw new Error("no link to the Pro Track project " + p.id);
+  // The lessons and the project milestone finished above.
+  await page.locator(".rm-item", { hasText: hello.title }).locator(".rm-part, .rm-done").first().waitFor();
+  await page.locator(".rm-item", { hasText: content.projects[0].title }).locator(".rm-part").waitFor();
   await page.locator(".rm-topic").first().click();
   await page.waitForURL(/\/learn\//);
   await shot("roadmap");

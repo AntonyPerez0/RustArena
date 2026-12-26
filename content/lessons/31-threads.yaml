@@ -2,7 +2,6 @@ id: threads
 title: Threads
 phase: "Concurrency and async"
 summary: Do several things at once with std::thread. Spawn and join threads, move data into them, borrow local data with scoped threads, see how Send and Sync rule out data races at compile time, handle panicking workers, and let rayon spread work over every core.
-roadmap: ["Concurrency & Parallelism", "Threads, Channels, and Message Passing"]
 steps:
   - title: Spawning a thread and joining it
     id: threads-1
