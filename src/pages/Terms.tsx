@@ -32,14 +32,14 @@ export default function Terms() {
       <p>
         When you press <b>Check</b> or <b>Run</b>, your browser sends your code to the <A href="https://play.rust-lang.org">Rust Playground</A> (play.rust-lang.org), or to the runner you
         chose in <Link to="/settings#runner">Settings</Link>, which compiles and runs it. RustArena has no server of its own that runs code, so it doesn't receive your code, and nobody at
-        RustArena reviews it.
+        RustArena reviews it, unless you send it in a report.
       </p>
       <p>The local runner runs programs directly on your computer with no sandbox: only use it with code you trust.</p>
 
       <h2 id="shared-programs">Programs other people share</h2>
       <p>
-        A Playground link carries its program inside the link itself. RustArena doesn't receive, store, check or endorse the programs people share. Whoever makes a link is responsible for
-        what is in it. Read a shared program before you run it, and don't type passwords or personal details into it.
+        A Playground link carries its program inside the link itself. RustArena doesn't receive, store or check the programs people share, unless someone reports one, and it
+        doesn't endorse them. Whoever makes a link is responsible for what is in it. Read a shared program before you run it, and don't type passwords or personal details into it.
       </p>
 
       <h2 id="warranty">No warranty</h2>
@@ -107,8 +107,8 @@ export default function Terms() {
         <Link to="/certificate">certificate</Link> stays in this browser unless you share the certificate, or export or sync your progress.
       </p>
       <p>
-        <b>Email.</b> If you email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>, the author receives your address and what you write. Cloudflare forwards the message to the author's inbox. It's
-        used only to answer you and deal with your report, and you can ask for it to be deleted.
+        <b>Email.</b> If you email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>, the author receives your address and what you write. Cloudflare forwards the message to the author's inbox. What
+        you send is used only to answer you and deal with your report, and you can ask for it to be deleted.
       </p>
       <p>
         Questions about privacy: email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>.
