@@ -72,12 +72,24 @@ const BY_CODE: Record<string, string> = {
 
 type Rule = { re: RegExp; say: (m: RegExpMatchArray) => string };
 
+/**
+ * Text from the compiler's output as Markdown code. These explanations are rendered as Markdown,
+ * and the compiler quotes the learner's program (or one from a shared link), so its text must
+ * never be read as Markdown or HTML: the backticks around it outnumber any inside it.
+ */
+function quoted(text: string): string {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = "`".repeat(longest + 1);
+  const pad = longest ? " " : "";
+  return fence + pad + text + pad + fence;
+}
+
 /** Messages without an error code (or where the code alone says too little). */
 const RULES: Rule[] = [
   { re: /expected `;`|expected one of .*`;`/, say: () => "A statement is missing its semicolon `;`. Look at the end of this line, or the line just before it." },
   { re: /this file contains an unclosed delimiter|unclosed delimiter/, say: () => "A `{`, `(` or `[` was never closed. Count your brackets: every opening one needs a matching closing one." },
   { re: /unexpected closing delimiter/, say: () => "There's an extra `}`, `)` or `]`. Check that the brackets pair up." },
-  { re: /cannot find macro `(\w+)`/, say: (m) => `There's no macro called \`${m[1]}!\`. Check the spelling (it's \`println!\`, \`format!\`, \`vec!\`).` },
+  { re: /cannot find macro `(\w+)`/, say: (m) => `There's no macro called ${quoted(m[1] + "!")}. Check the spelling (it's \`println!\`, \`format!\`, \`vec!\`).` },
   { re: /main function not found|`main` function not found/, say: () => "Your program has no `fn main()`. Every Rust program starts running at `main`." },
   { re: /cannot find function `main`/, say: () => "Your program has no `fn main()`. Every Rust program starts running at `main`." },
   { re: /expected (?:item|expression), found/, say: () => "Rust found something it didn't expect here. Look for a stray symbol, a missing operator, or code outside a function." },
@@ -86,14 +98,14 @@ const RULES: Rule[] = [
   { re: /format argument must be a string literal/, say: () => "`println!` and `format!` need a string literal first, like `println!(\"{}\", x)`." },
   { re: /(\d+) positional arguments? in format string, but there (?:is|are) (\d+) arguments?/, say: (m) => `The format string has ${m[1]} \`{}\` placeholder(s) but you passed ${m[2]} value(s). They have to match.` },
   { re: /argument never used/, say: () => "You passed a value to `println!`/`format!` that the format string never uses. Add a `{}` for it." },
-  { re: /unused variable: `(.+?)`/, say: (m) => `\`${m[1]}\` is never used. Not an error, just a sign you may have forgotten something. Prefix it with \`_\` if it's intentional.` },
+  { re: /unused variable: `(.+?)`/, say: (m) => `${quoted(m[1])} is never used. Not an error, just a sign you may have forgotten something. Prefix it with \`_\` if it's intentional.` },
   { re: /variable does not need to be mutable/, say: () => "This variable is `mut` but never changes. Remove `mut` (Rust prefers immutable variables)." },
   { re: /unused import/, say: () => "This `use` isn't needed. Not an error; you can delete it." },
-  { re: /value assigned to `(.+?)` is never read/, say: (m) => `The value stored in \`${m[1]}\` is overwritten before it's ever used.` },
+  { re: /value assigned to `(.+?)` is never read/, say: (m) => `The value stored in ${quoted(m[1])} is overwritten before it's ever used.` },
   { re: /unused `Result` that must be used/, say: () => "This returns a `Result` you ignored. Handle it with `?`, `match`, `.unwrap()`/`.expect()`, or `let _ =` if you really mean to ignore it." },
-  { re: /function `(.+?)` is never used/, say: (m) => `\`${m[1]}\` is defined but never called. Not an error.` },
+  { re: /function `(.+?)` is never used/, say: (m) => `${quoted(m[1])} is defined but never called. Not an error.` },
   { re: /mismatched types/, say: () => BY_CODE.E0308 },
-  { re: /literal out of range for `(\w+)`/, say: (m) => `That number doesn't fit in a \`${m[1]}\`. Use a bigger type (like \`i64\` or \`u64\`).` },
+  { re: /literal out of range for `(\w+)`/, say: (m) => `That number doesn't fit in a ${quoted(m[1])}. Use a bigger type (like \`i64\` or \`u64\`).` },
   { re: /this arithmetic operation will overflow/, say: () => "This calculation overflows its integer type, so Rust rejects it. Use a bigger type, or `checked_`/`wrapping_` arithmetic." },
 ];
 
