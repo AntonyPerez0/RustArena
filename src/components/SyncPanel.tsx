@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { importProgress, mergeStates, getState, update, type State } from "../state/store";
 import { forgetGist, gistConfig, loadFromGist, makeTransferLink, qrSvg, readTransfer, saveToGist, setGistAuto, setGistToken, syncStatus } from "../lib/sync";
 
-const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=C%2FC%2B%2B%20Arena%20sync";
+const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=RustArena%20sync";
 
 function summary(s: State) {
   const steps = Object.values(s.steps).filter((x) => x.done).length;
@@ -83,7 +83,7 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
     try {
       if (what === "save") {
         await saveToGist();
-        onMessage("Saved to your private gist.");
+        onMessage("Saved to your secret gist.");
       } else {
         const found = await loadFromGist();
         onMessage(found ? "Loaded from your gist and merged: " + summary(getState()) + "." : "No saved progress in your gists yet. Press Save to create it.");
@@ -139,7 +139,7 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
         </div>
       )}
 
-      <h3 className="sub-h">2. Private GitHub Gist (automatic)</h3>
+      <h3 className="sub-h">2. Secret GitHub Gist (automatic)</h3>
       {cfg ? (
         <>
           <p className="small">
@@ -209,7 +209,7 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
               Connect
             </button>
           </form>
-          <p className="muted small">The token stays in this browser and is only sent to GitHub. It is never included in exports or transfer links.</p>
+          <p className="muted small">The token stays in this browser and is only sent to GitHub. It is never included in exports or transfer links. Your progress and saved code are kept in a secret gist: it isn't listed or encrypted, so anyone who has its address can read it.</p>
         </>
       )}
 

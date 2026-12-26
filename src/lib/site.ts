@@ -3,6 +3,11 @@ import { withSlash } from "./trailing-slash.js";
 // Where the project lives. Reports and the footer link here.
 export const REPO = "AntonyPerez0/RustArena";
 export const REPO_URL = `https://github.com/${REPO}`;
+/** An empty public report: questions, misuse, anything not tied to an exercise. */
+export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;
+export const NOTICES_URL = `${REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md`;
+/** The license texts of the packages the site is built from (scripts/npm-licenses.mjs writes the file). */
+export const PACKAGE_LICENSES_URL = `${import.meta.env.BASE_URL}licenses/npm-packages.txt`;
 /** The public address, set by the deploy workflow (SITE_URL); the GitHub Pages address otherwise. */
 export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") || "https://antonyperez0.github.io/RustArena";
 

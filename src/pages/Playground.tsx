@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleX, ExternalLink, Play } from "lucide-react";
+import { CircleX, ExternalLink, Play, TriangleAlert } from "lucide-react";
 import CodeEditor from "../components/CodeEditor";
 import SymbolBar from "../components/SymbolBar";
 import { DiagnosticList, RunnerProblem } from "../components/Results";
 import { runOnly } from "../grader/grade";
-import { packText, unpackText } from "../lib/pack";
+import { MAX_SHARED_BYTES, packText, unpackText } from "../lib/pack";
+import { Link } from "../lib/router";
 import { useTitle } from "../lib/title";
-import { runnerName } from "../runner/client";
+import { isCustomRunner, isThisComputer, runnerName, runnerUrl } from "../runner/client";
 
-type Saved = { code: string; stdin: string; args: string };
+type Saved = {
+  code: string;
+  stdin: string;
+  args: string;
+  /** The code is a shared link's, unchanged: the notice about it is shown. */
+  shared?: boolean;
+  /** The code started as a shared link's, and the learner hasn't agreed yet to run it on a runner of their own. */
+  askFirst?: boolean;
+};
 
 const EXAMPLES: { name: string; code: string; stdin?: string; args?: string }[] = [
   {
@@ -184,40 +193,70 @@ function splitArgs(line: string): string[] {
 
 type Result = Awaited<ReturnType<typeof runOnly>>;
 
+const DAMAGED_LINK = "That share link is damaged, so the program couldn't be loaded.";
+
+/**
+ * Asked before a program from a link first runs on a runner the learner chose in Settings. The
+ * Rust Playground keeps every program in a sandbox; the learner's own runner may not.
+ */
+const askToRunShared = () =>
+  "This program came from a link. " +
+  (isThisComputer(runnerUrl())
+    ? "It will run on this computer, and RustArena can't control what it does. The local runner has no sandbox."
+    : `It will run on ${runnerName()}, the server you chose in Settings, and RustArena can't control what it does there.`) +
+  " Run it only if you've read it and trust it.\n\nRun it now?";
+
 export default function Playground() {
   useTitle("Rust Playground: write and run Rust online");
   const [state, setState] = useState<Saved>(load);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [status, setStatus] = useState("");
-  const [shared, setShared] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  /** What went wrong with a share link, if anything. */
+  const [linkProblem, setLinkProblem] = useState("");
   const busyRef = useRef(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  // A shared program isn't saved, so the learner's own stays as it was. Changing its code makes it theirs.
   const update = (patch: Partial<Saved>) =>
     setState((s) => {
       const next = { ...s, ...patch };
-      save(next);
+      if (!next.shared) save(next);
       return next;
     });
+
+  /** Replaces the program with the learner's own: the address stops naming the shared one. */
+  const replaceProgram = (patch: Partial<Saved>) => {
+    if (state.shared && location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    update({ ...patch, shared: false });
+  };
 
   // A shared link carries the program in the address: #code=<packed JSON>.
   useEffect(() => {
     const m = /^#code=(.+)$/.exec(location.hash);
     if (!m) return;
-    unpackText(m[1])
+    unpackText(m[1], MAX_SHARED_BYTES)
       .then((json) => {
         const p = JSON.parse(json);
-        update({ code: String(p.code ?? ""), stdin: String(p.stdin ?? ""), args: String(p.args ?? "") });
+        if (typeof p?.code !== "string") throw new Error("no program");
+        update({ code: p.code, stdin: String(p.stdin ?? ""), args: String(p.args ?? ""), shared: true, askFirst: true });
         setResult(null);
-        setStatus("Loaded the shared program.");
+        setStatus("Loaded the shared program. RustArena didn't write or check it.");
       })
-      .catch(() => setStatus("That share link is damaged, so the program couldn't be loaded."));
+      .catch(() => {
+        setLinkProblem(DAMAGED_LINK);
+        setStatus(DAMAGED_LINK);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const run = useCallback(async () => {
     if (busyRef.current) return;
+    if (state.askFirst && isCustomRunner()) {
+      if (!confirm(askToRunShared())) return;
+      update({ askFirst: false });
+    }
     busyRef.current = true;
     setBusy(true);
     setStatus("Running your program.");
@@ -232,8 +271,18 @@ export default function Playground() {
   }, [state]);
 
   const share = async () => {
-    const url = `${location.origin}${import.meta.env.BASE_URL}playground/#code=${await packText(JSON.stringify({ code: state.code, stdin: state.stdin, args: state.args }))}`;
-    setShared(url);
+    setLinkProblem("");
+    let packed: string;
+    try {
+      packed = await packText(JSON.stringify({ code: state.code, stdin: state.stdin, args: state.args }), MAX_SHARED_BYTES);
+    } catch {
+      setShareUrl(null);
+      setLinkProblem("This program is too big to share as a link.");
+      setStatus("This program is too big to share as a link.");
+      return;
+    }
+    const url = `${location.origin}${import.meta.env.BASE_URL}playground/#code=${packed}`;
+    setShareUrl(url);
     try {
       if (navigator.share) {
         await navigator.share({ title: "My Rust program on RustArena", url });
@@ -267,8 +316,8 @@ export default function Playground() {
         <h1>Playground</h1>
         <p className="muted">
           Write any Rust program and run it, compiled by the real Rust compiler (stable, edition 2024) on {runnerName()}. Popular crates like <code>serde</code>, <code>serde_json</code>, <code>tokio</code>,{" "}
-          <code>anyhow</code>, <code>thiserror</code>, <code>regex</code>, <code>itertools</code>, <code>rayon</code> and <code>chrono</code> are available. Your code stays in this browser; <b>Share</b>{" "}
-          makes a link that carries it.
+          <code>anyhow</code>, <code>thiserror</code>, <code>regex</code>, <code>itertools</code>, <code>rayon</code> and <code>chrono</code> are available. When you press <b>Run</b>, your code and its
+          input are sent to {runnerName()}, so leave out passwords, personal details and private code. Your program is saved in this browser; <b>Share</b> makes a link that carries it.
         </p>
       </div>
 
@@ -284,7 +333,7 @@ export default function Playground() {
             const ex = EXAMPLES[Number(e.target.value)];
             if (!ex) return;
             if (state.code === ex.code || confirm(`Replace your program with the "${ex.name}" example?`)) {
-              update({ code: ex.code, stdin: ex.stdin ?? "", args: ex.args ?? "" });
+              replaceProgram({ code: ex.code, stdin: ex.stdin ?? "", args: ex.args ?? "", askFirst: false });
               setResult(null);
             }
           }}
@@ -299,7 +348,23 @@ export default function Playground() {
       </div>
 
       <div className="workbench" ref={boxRef}>
-        <CodeEditor value={state.code} onChange={(v) => update({ code: v })} onRun={runFromEditor} diagnostics={result?.diagnostics} minHeight="320px" label="Your Rust program" />
+        {linkProblem && (
+          <div className="banner banner-fail">
+            <span>
+              <CircleX className="icon" aria-hidden="true" /> {linkProblem}
+            </span>
+          </div>
+        )}
+        {state.shared && (
+          <p className="shared-notice">
+            <TriangleAlert className="icon" aria-hidden="true" />
+            <span>
+              You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it. Your own saved program is kept until you edit this one. See{" "}
+              <Link to="/terms">Terms and privacy</Link>.
+            </span>
+          </p>
+        )}
+        <CodeEditor value={state.code} onChange={(v) => replaceProgram({ code: v })} onRun={runFromEditor} diagnostics={result?.diagnostics} minHeight="320px" label="Your Rust program" />
         <SymbolBar container={boxRef} />
         <div className="pg-io">
           <div>
@@ -333,12 +398,12 @@ export default function Playground() {
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         </div>
-        {shared && (
+        {shareUrl && (
           <p className="small">
             <label className="lbl" htmlFor="pg-link">
               Share link
             </label>
-            <input id="pg-link" className="share-link" readOnly value={shared} onFocus={(e) => e.currentTarget.select()} />
+            <input id="pg-link" className="share-link" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
           </p>
         )}
         <p className="visually-hidden" role="status" aria-live="polite">

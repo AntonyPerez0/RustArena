@@ -10,15 +10,44 @@ export const fromB64url = (s: string) => {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 };
 
-export async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(stream));
-  return new Uint8Array(await out.arrayBuffer());
+/** The most a shared program's link holds, unpacked. A short link can unpack to far more, which would freeze the page. */
+export const MAX_SHARED_BYTES = 1_000_000;
+/** The same for a progress transfer link: many times what finishing everything on the site takes. */
+export const MAX_TRANSFER_BYTES = 5_000_000;
+
+/** Unpacks deflate-raw bytes; throws as soon as there are more than `limit`. */
+async function inflate(bytes: Uint8Array, limit: number): Promise<Uint8Array> {
+  const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      void reader.cancel().catch(() => {});
+      throw new Error("too big");
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }
 
-export async function packText(text: string): Promise<string> {
-  return toB64url(await pipe(new TextEncoder().encode(text), new CompressionStream("deflate-raw")));
+/** Throws when the text is over `limit` bytes, so a link that couldn't be opened is never made. */
+export async function packText(text: string, limit: number): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length > limit) throw new Error("too big");
+  const packed = new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream("deflate-raw")));
+  return toB64url(new Uint8Array(await packed.arrayBuffer()));
 }
 
-export async function unpackText(packed: string): Promise<string> {
-  return new TextDecoder().decode(await pipe(fromB64url(packed), new DecompressionStream("deflate-raw")));
+/** Throws when the link is damaged or unpacks to more than `limit` bytes. */
+export async function unpackText(packed: string, limit: number): Promise<string> {
+  return new TextDecoder().decode(await inflate(fromB64url(packed), limit));
 }

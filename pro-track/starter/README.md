@@ -8,7 +8,7 @@ Every project is graded automatically by **GitHub Actions** each time you push, 
 
 1. Use **GitHub Codespaces** (a full Linux development environment in your browser) or your own machine (Linux, macOS, or Windows with WSL).
    - Codespaces: on this repository's page, **Code > Codespaces > Create codespace on main**. Rust and the tools install themselves (a few minutes the first time).
-   - Your own machine: `bash tools/setup.sh` (installs Rust with rustup if you don't have it).
+   - Your own machine: `bash tools/setup.sh` (installs Rust with rustup if you don't have it; on Ubuntu and Debian it uses `sudo` to install Git, SQLite and build tools with apt, so read it first).
 2. Check your tools: `bash tools/doctor.sh`
 3. Open `projects/01-toolchain/README.md` and start.
 

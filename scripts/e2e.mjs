@@ -12,6 +12,8 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
@@ -32,7 +34,7 @@ const SHOTS = shotsIdx > 0 ? process.argv[shotsIdx + 1] : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // ---------------------------------------------------------------- servers
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".gz": "application/gzip" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".gz": "application/gzip", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (!p.startsWith(BASE_PATH)) {
@@ -51,9 +53,10 @@ const server = http.createServer((req, res) => {
   res.writeHead(status, { "Content-Type": types[path.extname(f)] ?? "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 });
-await new Promise((r) => server.listen(PORT, r));
+// Only on this computer (the name BASE uses), not on the network.
+await new Promise((r) => server.listen(PORT, "localhost", r));
 
-const runner = spawn(process.execPath, [path.resolve("scripts/local-runner.mjs")], { env: { ...process.env, PORT: String(RUNNER_PORT), PARALLEL: "3" }, stdio: ["ignore", "pipe", "inherit"] });
+const runner = spawn(process.execPath, [path.resolve("scripts/local-runner.mjs")], { env: { ...process.env, PORT: String(RUNNER_PORT), PARALLEL: "3", ALLOW_ORIGIN: new URL(BASE).origin }, stdio: ["ignore", "pipe", "inherit"] });
 await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error("local runner did not start")), 600000);
   runner.stdout.on("data", (d) => {
@@ -85,8 +88,11 @@ const browser = await chromium.launch(exe ? { executablePath: exe } : { channel:
 // repeatable: the same seed gives the same drills in the same order. E2E_SEED picks another sequence.
 const SEED = Number(process.env.E2E_SEED ?? 1);
 const newContext = browser.newContext.bind(browser);
+/** What the pages' Content-Security-Policy blocked, in every page of the run: nothing the site does should appear here. */
+const cspReports = [];
 browser.newContext = async (opts) => {
   const ctx = await newContext(opts);
+  ctx.on("console", (m) => /Content Security Policy/i.test(m.text()) && cspReports.push(`${m.page()?.url()}: ${m.text()}`));
   await ctx.addInitScript((seed) => {
     let a = seed >>> 0;
     Math.random = () => {
@@ -354,6 +360,12 @@ await test("settings: switch to a runner on this computer and test the connectio
   await pg.getByRole("button", { name: "Use this server" }).click();
   await pg.getByRole("button", { name: "Test the connection" }).click();
   await pg.getByText(/It works: compiled and ran/).waitFor({ timeout: 120000 });
+  // Pages may only send code over https, or to this computer (their Content-Security-Policy).
+  for (const [address, allowed] of [["https://playground.example.com", true], ["http://localhost:8787", true], ["http://192.168.1.5:8787", false], ["http://localhost.example.com", false]]) {
+    await pg.getByRole("textbox", { name: "Server address" }).fill(address);
+    if ((await pg.getByRole("button", { name: "Use this server" }).isEnabled()) !== allowed) throw new Error(`${address} should ${allowed ? "" : "not "}be accepted`);
+  }
+  await pg.getByText("It has no sandbox:").waitFor();
   await pg.getByLabel(/The Rust Playground/).check();
   await ctx.close();
 });
@@ -517,6 +529,121 @@ await test("playground: runs with input and arguments, explains errors and panic
   await ctx.close();
 });
 
+/** The address of a Playground link holding this text, packed like src/lib/pack.ts does. */
+const packed = (text) => deflateRawSync(text).toString("base64url");
+const shareLink = (program) => `${BASE}playground/#code=${packed(JSON.stringify({ stdin: "", args: "", ...program }))}`;
+
+await test("playground: a shared program shows a notice until its code changes", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  let pg = await ctx.newPage();
+  const notice = () => pg.locator(".shared-notice");
+  await pg.goto(BASE + "playground/");
+  await pg.locator(".cm-content").waitFor();
+  if (await notice().count()) throw new Error("the notice shows without a shared program");
+  await setEditor('fn main() {\n    println!("my own program");\n}\n', pg);
+  await pg.close();
+  pg = await ctx.newPage();
+  await pg.goto(shareLink({ code: 'fn main() {\n    println!("from a link");\n}\n', stdin: "a" }));
+  await notice().getByText("You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it.").waitFor();
+  const href = await notice().getByRole("link", { name: "Terms and privacy" }).getAttribute("href");
+  if (href !== `${BASE_PATH}terms/`) throw new Error("the notice links to " + href);
+  for (const theme of ["dark", "light"]) {
+    await pg.emulateMedia({ colorScheme: theme });
+    await pg.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
+    await pg.waitForTimeout(300); // colors fade
+    await axe(`shared program notice, ${theme} theme`, pg);
+  }
+  // Editing the input, running it and reloading the link all keep it.
+  await pg.getByLabel(/^Input/).fill("other input");
+  await pg.getByRole("button", { name: /^Run/ }).click();
+  await pg.locator(".playground .console", { hasText: "from a link" }).waitFor({ timeout: 120000 });
+  if (!(await notice().isVisible())) throw new Error("the notice went away before the code changed");
+  await pg.reload();
+  await notice().waitFor();
+  // The learner's own program is still there without the link.
+  const own = await ctx.newPage();
+  await own.goto(BASE + "playground/");
+  await own.locator(".cm-content", { hasText: "my own program" }).waitFor();
+  if (await own.locator(".shared-notice").count()) throw new Error("the shared program replaced the learner's own");
+  await own.close();
+  // Changing the code makes it the learner's: it's saved, and a reload doesn't bring the link's back.
+  await setEditor('fn main() {\n    println!("mine now");\n}\n', pg);
+  await notice().waitFor({ state: "detached" });
+  await pg.reload();
+  await pg.locator(".cm-content", { hasText: "mine now" }).waitFor();
+  if (await notice().count()) throw new Error("the shared program came back after a reload");
+  await ctx.close();
+});
+
+await test("playground: a shared program asks before it first runs on a runner of the learner's own", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  await seed(ctx, { settings: { runnerUrl: RUNNER } });
+  const pg = await ctx.newPage();
+  const asked = [];
+  let answer = false;
+  pg.on("dialog", (d) => (asked.push(d.message()), answer ? d.accept() : d.dismiss()));
+  let sent = 0;
+  pg.on("request", (r) => r.method() === "POST" && r.url().startsWith(RUNNER) && sent++);
+  await pg.goto(shareLink({ code: 'fn main() {\n    println!("from a link");\n}\n' }));
+  await pg.locator(".shared-notice").waitFor();
+  const run = pg.getByRole("button", { name: /^Run/ });
+  await run.click();
+  // Changing a few characters of it isn't agreeing to run it.
+  await setEditor('fn main() {\n    println!("from a link");\n}\n// edited\n', pg);
+  await pg.locator(".shared-notice").waitFor({ state: "detached" });
+  await run.click();
+  await pg.waitForTimeout(500);
+  if (asked.length !== 2 || sent !== 0) throw new Error(`asked ${asked.length} times, sent ${sent} programs after No`);
+  if (!/came from a link.*will run on this computer.*no sandbox/s.test(asked[0])) throw new Error("the question is: " + asked[0]);
+  answer = true;
+  await run.click();
+  await pg.locator(".playground .console", { hasText: "from a link" }).waitFor({ timeout: 120000 });
+  await setEditor('fn main() {\n    println!("second run");\n}\n', pg);
+  await run.click();
+  await pg.locator(".playground .console", { hasText: "second run" }).waitFor({ timeout: 120000 });
+  if (asked.length !== 3) throw new Error(`asked ${asked.length} times; one Yes should be enough`);
+  await ctx.close();
+});
+
+await test("playground: a damaged share link, or one that unpacks to far too much, says so and changes nothing", async () => {
+  for (const code of ["AAAA", packed("{}"), packed(Buffer.alloc(60_000_000, 32)), packed(JSON.stringify({ code: "x".repeat(1_000_001) }))]) {
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    const pg = await ctx.newPage();
+    await pg.goto(`${BASE}playground/#code=${code}`);
+    await pg.locator(".banner", { hasText: "That share link is damaged, so the program couldn't be loaded." }).waitFor();
+    if (await pg.locator(".shared-notice").count()) throw new Error("a damaged link shows the shared program notice");
+    if (!/What's your name/.test(await pg.locator(".cm-content").innerText())) throw new Error("the learner's own program is gone");
+    await ctx.close();
+  }
+});
+
+await test("playground: words a program puts into a compiler message are shown as text, not markup", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  await pg.goto(shareLink({ code: 'compile_error!("function `a`<b class=injected>bold</b>`c` is never used");\nfn main() {}\n' }));
+  await pg.locator(".shared-notice").waitFor();
+  await pg.getByRole("button", { name: /^Run/ }).click();
+  await pg.locator(".diag-friendly", { hasText: "is defined but never called" }).waitFor({ timeout: 120000 });
+  if (await pg.locator(".injected").count()) throw new Error("the compiler message's markup became part of the page");
+  await ctx.close();
+});
+
+await test("a runner that never answers isn't sent the program a second time", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.unroute(/^https:\/\/play\.rust-lang\.org\/(execute|evaluate\.json)$/);
+  const asked = [];
+  await ctx.route(/play\.rust-lang\.org/, (r) => void asked.push(new URL(r.request().url()).pathname)); // no answer
+  const pg = await ctx.newPage();
+  await pg.clock.install();
+  await pg.goto(BASE + "playground/");
+  await pg.getByRole("button", { name: /^Run/ }).click();
+  for (let i = 0; i < 50 && !asked.length; i++) await new Promise((r) => setTimeout(r, 100));
+  await pg.clock.fastForward(46000);
+  await pg.locator(".runner-problem", { hasText: "the request timed out" }).waitFor();
+  if (asked.join() !== "/execute") throw new Error("requests: " + asked.join(", "));
+  await ctx.close();
+});
+
 await test("mobile layout renders the step page", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await go(codeStep.path);
@@ -659,6 +786,54 @@ await test("sync: a transfer link moves progress to a fresh browser", async () =
   await ctx.close();
 });
 
+await test("sync: code in a transfer link is dropped, and one that unpacks to far too much is refused", async () => {
+  const id = hello.steps[0].id;
+  const project = content.projects[0].id;
+  const state = { version: 1, steps: { [id]: { done: true, hintsUsed: 0, code: "NOT MINE", parts: { 1: { done: true, hintsUsed: 0, code: "NOT MINE" } } } }, projects: { [project]: { milestone: 1, completed: [0], code: "NOT MINE" } } };
+  const open = async (text) => {
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    const pg = await ctx.newPage();
+    await pg.goto(`${BASE}profile/#transfer=${packed(text)}`);
+    return { ctx, pg };
+  };
+  const { ctx, pg } = await open(JSON.stringify(state));
+  await pg.getByRole("button", { name: "Merge into this device" }).click();
+  await pg.getByText(/Merged/).waitFor();
+  await pg.waitForTimeout(300);
+  const saved = await pg.evaluate((k) => localStorage.getItem(k), KEY);
+  if (!JSON.parse(saved).steps[id].done || !JSON.parse(saved).projects[project].completed.length) throw new Error("progress did not arrive");
+  if (saved.includes("NOT MINE")) throw new Error("code from the link was saved");
+  await ctx.close();
+  const big = await open(JSON.stringify({ ...state, pad: " ".repeat(6_000_000) }));
+  await big.pg.getByText(/That transfer link is damaged or incomplete/).waitFor();
+  await big.ctx.close();
+});
+
+await test("sync: a secret gist saves and merges progress, and the token goes only to GitHub", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const api = [];
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  await ctx.route(/^https:\/\/api\.github\.com\//, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    api.push({ call: `${req.method()} ${new URL(req.url()).pathname}`, body: req.postDataJSON() });
+    await route.fulfill({ status: 200, headers: cors, json: req.method() === "GET" ? [] : { id: "g1" } });
+  });
+  const pg = await ctx.newPage();
+  const leaked = [];
+  pg.on("request", (r) => {
+    if (!r.url().startsWith("https://api.github.com/") && (r.url() + JSON.stringify(r.headers()) + (r.postData() ?? "")).includes("ghp_test")) leaked.push(r.url());
+  });
+  await pg.goto(BASE + "profile/");
+  await pg.getByRole("textbox", { name: "GitHub token with the gist permission" }).fill("ghp_test");
+  await pg.getByRole("button", { name: "Connect" }).click();
+  await pg.locator(".toast", { hasText: "Saved to your secret gist." }).waitFor();
+  const made = api.find((a) => a.call === "POST /gists");
+  if (made?.body.public !== false) throw new Error("the gist isn't secret: " + JSON.stringify(api.map((a) => a.call)));
+  if (JSON.stringify(made.body).includes("ghp_test") || leaked.length) throw new Error("the token was sent elsewhere: " + leaked.join(", "));
+  await ctx.close();
+});
+
 await test("certificate: appears when every step is done and its share link opens", async () => {
   const ctx = await browser.newContext({ serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
   const steps = Object.fromEntries(content.modules.flatMap((m) => m.steps.map((s) => [s.id, { done: true, hintsUsed: 0, clean: true, doneAt: Date.UTC(2026, 8, 1) }])));
@@ -744,6 +919,7 @@ const someRoutes = () => {
     "/profile",
     "/settings",
     "/about",
+    "/terms",
     "/no-such-page",
     "/topics",
     ...(content.topics[0] ? [`/topics/${content.topics[0].slug}`] : []),
@@ -832,7 +1008,8 @@ await test("phone width: pages fit the screen and pass axe", async () => {
     await h1.waitFor({ timeout: 15000 });
     if (!(await h1.textContent())?.trim()) problems.push(`${r}: empty h1`);
     await pp.waitForTimeout(300);
-    const extra = await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // Against the phone's own width: a page that's too wide makes innerWidth grow with it.
+    const extra = (await pp.evaluate(() => document.documentElement.scrollWidth)) - pp.viewportSize().width;
     if (extra > 1) problems.push(`${r}: page scrolls sideways by ${extra}px`);
     const res = await new AxeBuilder({ page: pp }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     for (const v of res.violations) problems.push(`${r}: ${v.id} (${v.nodes.length}x) at ${v.nodes[0].target.join(" ")}`);
@@ -1055,7 +1232,7 @@ await test("SEO: real URLs, per-page metadata and a sitemap", async () => {
   const urls = (sitemap.match(/<loc>/g) ?? []).length;
   const steps = content.modules.reduce((n, m) => n + m.steps.length, 0);
   if (urls < steps) throw new Error(`sitemap has only ${urls} URLs for ${steps} steps`);
-  for (const p of ["/roadmap/", "/daily/", "/placement/", "/next/", "/playground/", "/about/"]) if (!sitemap.includes(p)) throw new Error("sitemap is missing " + p);
+  for (const p of ["/roadmap/", "/daily/", "/placement/", "/next/", "/playground/", "/about/", "/terms/"]) if (!sitemap.includes(p)) throw new Error("sitemap is missing " + p);
   if (content.topics[0]) {
     const t = content.topics[0];
     const topicHtml = await get(`topics/${t.slug}/`);
@@ -1225,6 +1402,64 @@ await test("pre-rendered: the home page and a lesson have their full content wit
   await ctx.close();
 });
 
+/** Every page in dist/, as [path, HTML]. */
+const everyPage = () =>
+  fs
+    .readdirSync(DIST, { recursive: true })
+    .filter((f) => f.endsWith(".html"))
+    .map((f) => [f, fs.readFileSync(path.join(DIST, f), "utf8")]);
+
+await test("pre-rendered: every page links to the terms, and About and the terms link to the license texts", async () => {
+  const missing = everyPage().filter(([, html]) => !new RegExp(`<footer[\\s\\S]*<a href="${BASE_PATH}terms/"[^>]*>Terms and privacy</a>[\\s\\S]*</footer>`).test(html));
+  if (missing.length) throw new Error(`${missing.length} pages without the link, e.g. ${missing[0][0]}`);
+  const file = "licenses/npm-packages.txt";
+  for (const route of ["/about", "/terms"]) if (!distPage(route).includes(`href="${BASE_PATH}${file}"`)) throw new Error(`${route} doesn't link to the license texts`);
+  const text = fs.readFileSync(path.join(DIST, file), "utf8");
+  for (const name of ["react", "react-router", "marked", "@codemirror/view", "lucide-react", "@fontsource-variable/inter"]) if (!text.includes(`\n${name} `)) throw new Error(`${file} has no ${name}`);
+  if (!/WITHOUT WARRANTY OF ANY KIND/.test(text)) throw new Error(`${file} has no license texts`);
+});
+
+await test("security policy: every page has it, and it allows exactly the page's own inline script", async () => {
+  for (const [file, html] of everyPage()) {
+    const [head, policy] = /<meta charset="UTF-8" \/>\s*<meta http-equiv="Content-Security-Policy" content="([^"]*)" \/>/.exec(html) ?? [];
+    if (!policy) throw new Error(`${file} has no policy right after its charset`);
+    if (/<script/.test(html.slice(0, html.indexOf(head)))) throw new Error(`${file} has a script before its policy`);
+    const scripts = /script-src ([^;]*)/.exec(policy)[1].split(" ");
+    const inline = [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)].filter(([, attrs = ""]) => !/\bsrc=|application\/ld\+json/.test(attrs));
+    const hashes = inline.map((m) => `'sha256-${createHash("sha256").update(m[2]).digest("base64")}'`);
+    const want = ["'self'", ...hashes, ...(html.includes("cloudflareinsights") ? ["https://static.cloudflareinsights.com"] : [])];
+    if (scripts.join() !== want.join()) throw new Error(`${file}: script-src is ${scripts.join(" ")}, expected ${want.join(" ")}`);
+    if (/\son\w+="/.test(html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/>[^<]*</g, "><"))) throw new Error(`${file} has an inline event handler, which the policy blocks`);
+  }
+});
+
+await test("security policy: injected handlers, inline scripts and other sites' scripts don't run", async () => {
+  const before = cspReports.length;
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  let foreign = 0;
+  await ctx.route("https://other.example/**", (r) => (foreign++, r.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "window.__ran = 'foreign script'" })));
+  const pg = await ctx.newPage();
+  for (const route of ["", "playground/", L(hello.id, 1).slice(1) + "/"]) {
+    await pg.goto(BASE + route);
+    await pg.evaluate(() => {
+      const box = document.createElement("div");
+      box.innerHTML = `<img src="data:," onerror="window.__ran = 'handler'">`;
+      document.body.append(box);
+      const inline = document.createElement("script");
+      inline.textContent = "window.__ran = 'inline script'";
+      const other = document.createElement("script");
+      other.src = "https://other.example/x.js";
+      document.body.append(inline, other);
+    });
+    await pg.waitForTimeout(500);
+    const ran = await pg.evaluate(() => window.__ran);
+    if (ran || foreign) throw new Error(`/${route}: ${ran ?? "a foreign script was fetched"}`);
+  }
+  const blocked = cspReports.splice(before).length;
+  if (blocked < 9) throw new Error(`only ${blocked} of 9 were blocked by the policy`);
+  await ctx.close();
+});
+
 await test("pre-rendered: the app replaces the page in place, with nothing doubled", async () => {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const pg = await ctx.newPage();
@@ -1336,6 +1571,11 @@ await test("symbol bar buttons are named by what they show", async () => {
 });
 
 await a11yCtx.close();
+
+// Last: every page and feature the tests above used (theme, editor, runs, sync, QR code, share image...).
+await test("security policy: nothing the site does itself is blocked", async () => {
+  if (cspReports.length) throw new Error(`${cspReports.length} blocked, e.g. ${cspReports[0]}`);
+});
 
 const realErrors = errors.filter((e) => !/favicon|Failed to load resource/.test(e));
 if (realErrors.length) {
