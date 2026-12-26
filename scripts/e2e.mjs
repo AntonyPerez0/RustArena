@@ -878,6 +878,10 @@ await test("certificate: appears when every step is done and its share link open
   const pg = await ctx.newPage();
   await pg.goto(BASE + "certificate");
   await pg.locator(".cert-name", { hasText: "Ferris Crab" }).waitFor();
+  // The card says what it is, in its text and in its label for screen readers.
+  const made = "Made in the learner's own browser. Not verified, and not an accredited qualification.";
+  await pg.locator(".cert", { hasText: made }).waitFor();
+  if (!(await pg.locator(".cert").getAttribute("aria-label")).endsWith(made)) throw new Error("the certificate's label doesn't say it isn't verified");
   await pg.getByRole("button", { name: "Print or save as PDF" }).waitFor();
   const download = pg.waitForEvent("download");
   await pg.getByRole("button", { name: /Share image/ }).click();
@@ -892,6 +896,7 @@ await test("certificate: appears when every step is done and its share link open
   const vp = await viewer.newPage();
   await vp.goto(url);
   await vp.locator(".cert-name", { hasText: "Ferris Crab" }).waitFor();
+  await vp.locator(".cert", { hasText: made }).waitFor();
   await vp.getByText(/can't be independently verified/).waitFor();
   await viewer.close();
   await ctx.close();
