@@ -1463,6 +1463,8 @@ await test("pre-rendered: every page has the contact address, and Cloudflare is 
     if (shown !== times) throw new Error(`${route} shows the address ${shown} times, expected ${times}`);
   }
   if (!distPage("/terms").includes('href="https://github.com/AntonyPerez0/RustArena/security/advisories/new"')) throw new Error("the terms don't link to private security reports");
+  for (const said of ["Emails are deleted within 12 months after the matter is closed", "You can ask to see or delete your emails at any time."])
+    if (!distPage("/terms").includes(said)) throw new Error(`the terms don't say "${said}"`);
 });
 
 await test("security policy: every page has it, and it allows exactly the page's own inline script", async () => {

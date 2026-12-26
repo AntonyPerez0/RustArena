@@ -108,7 +108,9 @@ export default function Terms() {
       </p>
       <p>
         <b>Email.</b> If you email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>, the author receives your address and what you write. Cloudflare forwards the message to the author's inbox. What
-        you send is used only to answer you and deal with your report, and you can ask for it to be deleted.
+        you send is used only to answer you and deal with your report. The legal basis is the author's legitimate interest in running the site safely and answering people. Emails are deleted
+        within 12 months after the matter is closed, unless the law or an ongoing dispute requires keeping them longer. You can ask to see or delete your emails at any time. If you live in
+        the EU, the EEA or the UK, you can also complain to your data protection authority.
       </p>
       <p>
         Questions about privacy: email <a href={CONTACT_URL}>{CONTACT_EMAIL}</a>.
