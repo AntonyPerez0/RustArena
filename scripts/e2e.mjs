@@ -1445,6 +1445,10 @@ await test("pre-rendered: every page links to the terms, and About and the terms
   const text = fs.readFileSync(path.join(DIST, file), "utf8");
   for (const name of ["react", "react-router", "marked", "@codemirror/view", "lucide-react", "@fontsource-variable/inter"]) if (!text.includes(`\n${name} `)) throw new Error(`${file} has no ${name}`);
   if (!/WITHOUT WARRANTY OF ANY KIND/.test(text)) throw new Error(`${file} has no license texts`);
+  // The governing law and when a change counts, which refers to the date at the top.
+  if (!/Last updated: \d{1,2} \w+ \d{4}\./.test(distPage("/terms").replace(/<!-- -->/g, ""))) throw new Error("the terms have no date");
+  for (const said of ["Changes apply from the &quot;Last updated&quot; date at the top, not to anything before it.", "The laws of the State of California, United States, apply to these terms"])
+    if (!distPage("/terms").includes(said)) throw new Error(`the terms don't say "${said}"`);
 });
 
 await test("pre-rendered: every page has the contact address, and Cloudflare is told to leave it alone", async () => {

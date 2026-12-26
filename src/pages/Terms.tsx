@@ -117,7 +117,10 @@ export default function Terms() {
       </p>
 
       <h2 id="changes">Changes to these terms</h2>
-      <p>These terms can change; the date at the top says when they last did.</p>
+      <p>
+        These terms can change. Changes apply from the "Last updated" date at the top, not to anything before it. The laws of the State of California, United States, apply to these terms,
+        except where consumer protection laws of the place you live must apply instead.
+      </p>
     </article>
   );
 }
