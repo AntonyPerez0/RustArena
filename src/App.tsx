@@ -9,7 +9,7 @@ import { lazyPage } from "./lib/lazyPage";
 import { patchSettings, useStore } from "./state/store";
 import { need, needModule } from "./content";
 import { useAppearance, useResolvedTheme } from "./lib/appearance";
-import { REPO_URL } from "./lib/site";
+import { NEW_ISSUE_URL, REPO_URL } from "./lib/site";
 
 // Each page's code (and the editor, for pages that have one) loads when the page is first
 // opened, with the content it needs, so no page downloads the whole site.
@@ -33,6 +33,7 @@ const routes = [
   { path: "/roadmap", page: lazyPage(() => import("./pages/Roadmap"), () => need("pro")) },
   { path: "/settings", page: lazyPage(() => import("./pages/Settings")) },
   { path: "/about", page: lazyPage(() => import("./pages/About")) },
+  { path: "/terms", page: lazyPage(() => import("./pages/Terms")) },
   { path: "*", page: lazyPage(() => import("./pages/NotFound")) },
 ];
 
@@ -138,12 +139,13 @@ function Footer() {
               </a>
             </li>
             <li>
-              <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noopener noreferrer">
+              <a href={NEW_ISSUE_URL} target="_blank" rel="noopener noreferrer">
                 Report a problem{ext("opens GitHub in a new tab")}
               </a>
             </li>
             <li><Link to="/profile">Your progress</Link></li>
             <li><Link to="/about">About and credits</Link></li>
+            <li><Link to="/terms">Terms and privacy</Link></li>
           </FooterCol>
         </div>
         <ArenaFamily />

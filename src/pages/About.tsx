@@ -1,17 +1,7 @@
+import A from "../components/OutLink";
 import { Link } from "../lib/router";
-import { REPO_URL } from "../lib/site";
+import { NOTICES_URL, PACKAGE_LICENSES_URL, REPO_URL } from "../lib/site";
 import { useTitle } from "../lib/title";
-
-const ext = <span className="visually-hidden"> (opens in a new tab)</span>;
-
-function A({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-      {ext}
-    </a>
-  );
-}
 
 export default function About() {
   useTitle("About RustArena");
@@ -25,10 +15,11 @@ export default function About() {
 
       <h2>How your code runs</h2>
       <p>
-        RustArena has no server and no accounts. When you press <b>Check</b> or <b>Run</b>, the site sends your code (with the exercise's hidden tests) to the{" "}
+        RustArena has no server of its own and no accounts. When you press <b>Check</b> or <b>Run</b>, the site sends your code (with the exercise's hidden tests) to the{" "}
         <A href="https://play.rust-lang.org">Rust Playground</A>, the official service run by the Rust project that also powers the "Run" buttons in{" "}
         <A href="https://doc.rust-lang.org/book/">The Rust Programming Language</A>. It compiles with the current stable <code>rustc</code> (edition 2024, debug build) and returns the
-        output. You can switch to your own runner in <Link to="/settings#runner">Settings</Link>, including one on your computer (<code>npm run runner</code>), which works offline.
+        output. You can switch to your own runner in <Link to="/settings#runner">Settings</Link>, including one on your computer (<code>npm run runner</code>), which works offline. That
+        runner has no sandbox, so only use it with code you trust.
       </p>
       <p>
         Every reference solution, worked example and drill on the site was compiled and run with the real Rust compiler when the site was built, so the expected outputs are real, not
@@ -37,8 +28,8 @@ export default function About() {
 
       <h2>Your data</h2>
       <p>
-        Your progress is stored in your browser (localStorage) and never leaves it unless you choose to sync it (a transfer link, or a private GitHub Gist you control). The only thing sent
-        anywhere is the code you run, to the runner you chose.
+        No account, no ads, no analytics. Your progress, settings and code are saved in this browser. Your code is sent to the runner when you press Check or Run, and your progress leaves the
+        browser only when you share, export or sync it. The details, and the rules for using the site, are in <Link to="/terms">Terms and privacy</Link>.
       </p>
 
       <h2>Credits and trademarks</h2>
@@ -60,7 +51,8 @@ export default function About() {
           <A href="https://doc.rust-lang.org/error_codes/error-index.html">Rust error codes index</A>.
         </li>
         <li>
-          Built with React, React Router, CodeMirror, Vite, marked, Lucide icons, and the Inter and JetBrains Mono fonts.
+          Built with React, React Router, CodeMirror, Vite, marked, Lucide icons, and the Inter and JetBrains Mono fonts: see{" "}
+          <a href={PACKAGE_LICENSES_URL}>their license texts</a> and the <A href={NOTICES_URL}>third-party notices</A>.
         </li>
         <li>
           RustArena is a sister site of <A href="https://cpparena.com">C/C++ Arena</A>, <A href="https://javaarena.com">Java Arena</A> and <A href="https://pythonarena.org">Python Arena</A>, and shares their design.

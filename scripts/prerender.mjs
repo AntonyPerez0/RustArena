@@ -312,6 +312,12 @@ page("/about", {
   description: "What RustArena is, how code runs, your data, and credits: the Rust Playground, Ferris the crab (public domain) and the community Rust roadmap.",
   sources: [tsx("About")],
 });
+page("/terms", {
+  template: "Terms",
+  title: `Terms and privacy | ${NAME}`,
+  description: "The rules for using RustArena, who is responsible for the code people run and share, and what happens to your data.",
+  sources: [tsx("Terms")],
+});
 page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size and where your code runs.", index: false });
 page("/next", {
   template: "Next",
