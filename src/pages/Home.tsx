@@ -123,7 +123,7 @@ export default function Home() {
             </div>
             <ul className="hero-points">
               <li>
-                <Check className="icon" aria-hidden="true" /> Free and open source
+                <Check className="icon" aria-hidden="true" /> Free, with open-source code
               </li>
               <li>
                 <Check className="icon" aria-hidden="true" /> No install, no account
@@ -331,7 +331,7 @@ export default function Home() {
           <div className="faq">
             <details>
               <summary>Is it really free?</summary>
-              <p>Yes. Every lesson, drill and project, and the whole Pro Track, is free. The site is open source, and the code is on GitHub.</p>
+              <p>Yes. Every lesson, drill and project, and the whole Pro Track, is free. The site's code is open source under the MIT license, on GitHub.</p>
             </details>
             <details>
               <summary>Do I need to install anything?</summary>

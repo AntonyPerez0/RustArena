@@ -9,7 +9,7 @@ export default function About() {
     <article className="narrow about md">
       <h1>About RustArena</h1>
       <p className="lead">
-        RustArena is a free, open-source course that takes you from never having programmed to writing the kind of Rust teams ship at work. You learn by writing code that has to
+        RustArena is a free course, with open-source code, that takes you from never having programmed to writing the kind of Rust teams ship at work. You learn by writing code that has to
         compile and pass tests: lessons, endless Deathmatch drills, guided projects, and a Pro Track you complete on your own machine with the tools professionals use.
       </p>
 

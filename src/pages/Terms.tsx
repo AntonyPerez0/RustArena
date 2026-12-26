@@ -1,6 +1,6 @@
 import A from "../components/OutLink";
 import { Link } from "../lib/router";
-import { NEW_ISSUE_URL, NOTICES_URL, PACKAGE_LICENSES_URL } from "../lib/site";
+import { LICENSE_URL, NEW_ISSUE_URL, NOTICES_URL, PACKAGE_LICENSES_URL } from "../lib/site";
 import { useTitle } from "../lib/title";
 
 // Every sentence here must stay true of the code. If the site starts to store, send or count
@@ -61,6 +61,10 @@ export default function Terms() {
       </p>
 
       <h2 id="licenses">Licenses</h2>
+      <p>
+        The site's own code is under the <A href={LICENSE_URL}>MIT license</A>. The lessons are not: they are © 2026 Antony Perez, all rights reserved. You are free to learn from them here, and the
+        code you write yourself is yours.
+      </p>
       <p>
         The site is built with open-source packages, fonts and artwork that keep their own licenses: see the <A href={NOTICES_URL}>third-party notices</A> and{" "}
         <a href={PACKAGE_LICENSES_URL}>the packages' license texts</a>. These terms don't take away any rights that those licenses give you.

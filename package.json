@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Learn Rust from zero to job-ready: lessons with real compilation, Deathmatch drills, projects and a Pro Track on your own machine.",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "content": "node scripts/build-content.mjs",
