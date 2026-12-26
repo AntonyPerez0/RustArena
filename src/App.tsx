@@ -150,7 +150,7 @@ function Footer() {
         </div>
         <ArenaFamily />
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} RustArena. Free and open source. Not affiliated with or endorsed by the Rust Foundation or the Rust Project.</p>
+          <p>© {new Date().getFullYear()} RustArena. Free, with open-source code. Not affiliated with or endorsed by the Rust Foundation or the Rust Project.</p>
           <p>Your progress stays in your browser unless you choose to sync it.</p>
         </div>
       </div>

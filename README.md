@@ -204,6 +204,10 @@ RustArena is one of four sites that teach a language the same way, free.
 
 Found a mistake in a lesson, or an exercise that rejects a correct answer? Every exercise on the site has a "Report a problem" link, or you can [open an issue](https://github.com/AntonyPerez0/RustArena/issues/new) here.
 
+## License
+
+The code (the site, its scripts and tests, and the Pro Track) is under the [MIT license](LICENSE). The lesson content in `content/`, and the files the build makes from it, is © 2026 Antony Perez, all rights reserved.
+
 ## Credits
 
 - Code is compiled and run by the [Rust Playground](https://play.rust-lang.org), a free, shared service.
