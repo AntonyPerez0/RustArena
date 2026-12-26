@@ -9,8 +9,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Least privilege: the build runs npm packages, crates and lesson programs, so its token can only
+# read. Only the deploy job, which runs none of them, may write (it pushes the gh-pages branch).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pages
@@ -26,12 +28,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           # The full history: each page's <lastmod> in sitemap.xml is when its content last changed in git.
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -40,11 +43,11 @@ jobs:
         run: npm ci
 
       # The content build compiles and runs every lesson, drill and project with the real Rust compiler.
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      # The runner's own rustup (no third-party action in the job that builds the site).
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "runner-deps -> target"
 
@@ -61,7 +64,7 @@ jobs:
 
       # Results are cached by each program's exact text and the compiler version, so only new or
       # changed code is compiled again.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.cache/rustarena
           key: content-${{ env.RUSTC_VERSION }}-${{ hashFiles('content/**', 'src/grader/assemble.js', 'scripts/build-content.mjs', 'runner-deps/Cargo.toml') }}
@@ -95,16 +98,37 @@ jobs:
 
       - name: Keep the Lighthouse reports
         if: always() && github.event_name == 'pull_request' && env.BASE_PATH == '/'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lighthouse-reports
           path: lhci
           if-no-files-found: ignore
 
-      # GitHub Pages serves the gh-pages branch (Settings > Pages > Deploy from a branch > gh-pages).
-      # .nojekyll tells Pages to serve the files as they are.
+      - name: Keep the built site for the deploy job
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # main only, also when started by hand: publishes the dist the build job made, unchanged.
+  # GitHub Pages serves the gh-pages branch (Settings > Pages > Deploy from a branch > gh-pages).
+  # .nojekyll tells Pages to serve the files as they are.
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: dist
+
       - name: Publish to GitHub Pages (the gh-pages branch)
-        if: github.event_name != 'pull_request'
         run: |
           touch dist/.nojekyll
           if [ -n "$CUSTOM_DOMAIN" ]; then echo "$CUSTOM_DOMAIN" > dist/CNAME; fi
