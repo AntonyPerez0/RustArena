@@ -862,7 +862,10 @@ await test("sync: a secret gist saves and merges progress, and the token goes on
     if (!r.url().startsWith("https://api.github.com/") && (r.url() + JSON.stringify(r.headers()) + (r.postData() ?? "")).includes("ghp_test")) leaked.push(r.url());
   });
   await pg.goto(BASE + "profile/");
-  await pg.getByRole("textbox", { name: "GitHub token with the gist permission" }).fill("ghp_test");
+  const token = pg.getByRole("textbox", { name: "GitHub token with the gist permission" });
+  const advice = await token.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby"))?.textContent ?? "");
+  if (!advice.includes("Don't turn on sync on a shared or public computer")) throw new Error("the token field has no advice about shared computers: " + advice);
+  await token.fill("ghp_test");
   await pg.getByRole("button", { name: "Connect" }).click();
   await pg.locator(".toast", { hasText: "Saved to your secret gist." }).waitFor();
   const made = api.find((a) => a.call === "POST /gists");

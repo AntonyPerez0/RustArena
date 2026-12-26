@@ -90,7 +90,8 @@ export default function Terms() {
       </p>
       <p>
         <b>GitHub sync.</b> If you turn on GitHub sync, your GitHub token is kept in this browser's storage and sent only to GitHub, and your progress and saved code are kept in a secret gist
-        in your own GitHub account. Secret means unlisted, not encrypted: anyone who has the gist's address can read it.
+        in your own GitHub account. Secret means unlisted, not encrypted: anyone who has the gist's address can read it. Use a token with only the gist
+        permission and an expiry date, and don't turn on sync on a shared or public computer.
       </p>
       <p>
         <b>Hosting.</b> The site is hosted on GitHub Pages and delivered through Cloudflare. As with any website, they receive your IP address and your browser's name and version when it
