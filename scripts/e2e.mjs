@@ -999,7 +999,8 @@ await test("phone width: pages fit the screen and pass axe", async () => {
     await h1.waitFor({ timeout: 15000 });
     if (!(await h1.textContent())?.trim()) problems.push(`${r}: empty h1`);
     await pp.waitForTimeout(300);
-    const extra = await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // Against the phone's own width: a page that's too wide makes innerWidth grow with it.
+    const extra = (await pp.evaluate(() => document.documentElement.scrollWidth)) - pp.viewportSize().width;
     if (extra > 1) problems.push(`${r}: page scrolls sideways by ${extra}px`);
     const res = await new AxeBuilder({ page: pp }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     for (const v of res.violations) problems.push(`${r}: ${v.id} (${v.nodes.length}x) at ${v.nodes[0].target.join(" ")}`);

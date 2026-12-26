@@ -1022,7 +1022,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .module-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
 /* ---------- settings */
-.radio-stack { border: 0; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.6rem; }
+.radio-stack { min-width: 0; border: 0; padding: 0; margin: 0.5rem 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .radio-stack label { display: block; line-height: 1.5; }
 .runner-custom { margin-left: 1.6rem; flex-wrap: nowrap; }
 .runner-custom input { flex: 1; min-width: 0; }
