@@ -42,6 +42,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Unit tests
+        run: npm run test:unit
+
       # The content build compiles and runs every lesson, drill and project with the real Rust compiler.
       # The runner's own rustup (no third-party action in the job that builds the site).
       - name: Install stable Rust
