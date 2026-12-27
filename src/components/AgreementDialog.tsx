@@ -50,7 +50,13 @@ function Question() {
       tabIndex={-1}
       aria-labelledby="agree-h"
       aria-describedby="agree-text"
-      // Escape, or a phone's back button.
+      // Escape, or a phone's back button. Answered here, not when the browser reports the dialog
+      // closed: that comes a moment later, and keys pressed in between would be lost.
+      onCancel={(e) => {
+        e.preventDefault();
+        answerAgreement(false);
+      }}
+      // Closed in any other way.
       onClose={(e) => {
         if (!e.currentTarget.open) answerAgreement(false);
       }}
