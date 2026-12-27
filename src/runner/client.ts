@@ -3,6 +3,7 @@
 // Programming Language book. A school or company can point the site at their own copy of the
 // Playground, or at `npm run runner` (scripts/local-runner.mjs) on their machine, in Settings.
 import { cleanCompilerOutput, parseRuns, wrapProgram } from "../grader/assemble.js";
+import { askToAgree } from "../lib/agreement";
 import { getState } from "../state/store";
 
 export const DEFAULT_RUNNER = "https://play.rust-lang.org";
@@ -36,6 +37,14 @@ export type CompileRunResult = {
   compileMs: number;
   runs: RunResult[];
 };
+
+/**
+ * The visitor hasn't accepted the terms (they chose "Not now"), so nothing was sent and nothing
+ * ran. It isn't a result: callers stop without a message and count nothing.
+ */
+export type RunCancelled = { cancelled: true };
+
+export const isCancelled = (r: object): r is RunCancelled => "cancelled" in r;
 
 type PlaygroundResponse = { success: boolean; exitDetail?: string; stdout: string; stderr: string };
 
@@ -90,6 +99,17 @@ const CACHE_MAX = 60;
 
 // One request at a time: the Playground is a shared, free service.
 let chain: Promise<unknown> = Promise.resolve();
+
+/**
+ * The way every program goes to the runner: once the visitor has accepted the terms (it asks if
+ * they haven't yet, src/lib/agreement.ts), and after the requests before it.
+ */
+async function inTurn<T>(job: () => Promise<T>): Promise<T | RunCancelled> {
+  if (!(await askToAgree())) return { cancelled: true };
+  const done = chain.then(job);
+  chain = done.catch(() => {});
+  return done;
+}
 
 async function post(url: string, body: unknown, timeoutMs: number): Promise<Response> {
   const ctl = new AbortController();
@@ -156,10 +176,10 @@ function toRun(r: ReturnType<typeof parseRuns>["runs"][number]): RunResult {
 /**
  * Compile the learner's code once and run it on every case (stdout mode), or run every hidden
  * test function (when `harness` is given). Never throws: trouble reaching the runner comes back
- * as `internalError`.
+ * as `internalError`, and a visitor who hasn't accepted the terms as `RunCancelled`.
  */
-export function compileAndRun(code: string, opts: { cases?: RunCase[]; harness?: string } = {}): Promise<CompileRunResult> {
-  const job = chain.then(async (): Promise<CompileRunResult> => {
+export function compileAndRun(code: string, opts: { cases?: RunCase[]; harness?: string } = {}): Promise<CompileRunResult | RunCancelled> {
+  return inTurn(async (): Promise<CompileRunResult> => {
     const t0 = performance.now();
     setStatus({ state: "busy" });
     const program = wrapProgram(code, { cases: opts.cases?.length ? opts.cases : [{}], harness: opts.harness });
@@ -182,13 +202,13 @@ export function compileAndRun(code: string, opts: { cases?: RunCase[]; harness?:
       return { compiled: false, diagnostics: "", internalError: message, compileMs: performance.now() - t0, runs: [] };
     }
   });
-  chain = job.catch(() => {});
-  return job;
 }
 
-/** Plain `cargo test` on the learner's code (for steps where they write the tests). */
-export function cargoTest(code: string): Promise<{ compiled: boolean; diagnostics: string; output: string; internalError?: string; compileMs: number }> {
-  const job = chain.then(async () => {
+type CargoTestResult = { compiled: boolean; diagnostics: string; output: string; internalError?: string; compileMs: number };
+
+/** Plain `cargo test` on the learner's code (for steps where they write the tests). Never throws, like `compileAndRun`. */
+export function cargoTest(code: string): Promise<CargoTestResult | RunCancelled> {
+  return inTurn(async (): Promise<CargoTestResult> => {
     const t0 = performance.now();
     setStatus({ state: "busy" });
     try {
@@ -204,6 +224,4 @@ export function cargoTest(code: string): Promise<{ compiled: boolean; diagnostic
       return { compiled: false, diagnostics: "", output: "", internalError: message, compileMs: performance.now() - t0 };
     }
   });
-  chain = job.catch(() => {});
-  return job;
 }

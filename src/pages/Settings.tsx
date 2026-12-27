@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "../lib/router";
 import { patchSettings, useStore, type Theme } from "../state/store";
+import { askToAgree } from "../lib/agreement";
 import { TEXT_SIZES } from "../lib/appearance";
 import { useTitle } from "../lib/title";
 import RunnerBadge from "../components/RunnerBadge";
-import { DEFAULT_RUNNER, compileAndRun, isThisComputer, runnerName } from "../runner/client";
+import { DEFAULT_RUNNER, compileAndRun, isCancelled, isThisComputer, runnerName } from "../runner/client";
 
 const LOCAL_RUNNER = "http://localhost:8787";
 
@@ -20,12 +21,15 @@ function RunnerSettings() {
   const [test, setTest] = useState<string>("");
   const [testing, setTesting] = useState(false);
 
+  // The test program is the site's own, but it goes to the runner like any other, so the terms come first.
   const check = async () => {
+    if (!(await askToAgree())) return;
     setTesting(true);
     setTest(`Compiling a test program on ${runnerName()}…`);
     const r = await compileAndRun(`fn main() {\n    println!("{}", 6 * 7);\n}\n`);
     setTesting(false);
-    if (r.internalError) setTest(`It didn't work: ${r.internalError}.`);
+    if (isCancelled(r)) setTest("");
+    else if (r.internalError) setTest(`It didn't work: ${r.internalError}.`);
     else if (!r.compiled) setTest("The server answered, but the test program didn't compile there. Is it a Rust Playground (or `npm run runner`)?");
     else if (r.runs[0]?.stdout.trim() === "42") setTest(`It works: compiled and ran in ${(r.compileMs / 1000).toFixed(1)}s.`);
     else setTest("The server answered, but the program's output was unexpected.");

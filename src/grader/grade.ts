@@ -1,4 +1,4 @@
-import { cargoTest, compileAndRun, type RunCase, type RunResult } from "../runner/client";
+import { cargoTest, compileAndRun, isCancelled, type RunCancelled, type RunCase, type RunResult } from "../runner/client";
 import type { Exercise } from "../content/types";
 import { applyMutant, checkRules, hasMain, normalizeOutput, parseLibtest, parsePanic, runCase, testLabel, withHiddenTests } from "./assemble.js";
 import { parseDiagnostics, type Diagnostic } from "./friendly";
@@ -61,13 +61,15 @@ function fail(status: "compile-error" | "internal-error", diagnostics: Diagnosti
   return { status, diagnostics, rawDiagnostics: raw, tests: [], ruleProblems, output: "", compileMs };
 }
 
-export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
+/** Compiles and checks an exercise. `RunCancelled` when the visitor hasn't accepted the terms: not a try. */
+export async function grade(ex: Exercise, code: string): Promise<GradeResult | RunCancelled> {
   const userLines = code.split("\n").length;
   const ruleProblems = checkRules(code, ex.require, ex.forbid);
   if (ex.mode === "test") return gradeTests(ex, code, ruleProblems);
   const harness = ex.mode === "harness";
   if (!harness && !hasMain(code)) ruleProblems.push("Your program needs a `fn main()`: that's where every Rust program starts running.");
   const res = await compileAndRun(code, harness ? { harness: ex.harness, cases: [runCase(ex.tests[0])] } : { cases: ex.tests.map(runCase) });
+  if (isCancelled(res)) return res;
   const diagnostics = parseDiagnostics(res.diagnostics, userLines);
   if (res.internalError) return fail("internal-error", diagnostics, res.internalError, ruleProblems, res.compileMs);
   if (!res.compiled) return fail("compile-error", diagnostics, res.diagnostics, ruleProblems, res.compileMs);
@@ -117,9 +119,10 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
 }
 
 /** `cargo test` exercises: the learner's own tests must pass, hidden tests too, and they must catch each broken version. */
-async function gradeTests(ex: Exercise, code: string, ruleProblems: string[]): Promise<GradeResult> {
+async function gradeTests(ex: Exercise, code: string, ruleProblems: string[]): Promise<GradeResult | RunCancelled> {
   const userLines = code.split("\n").length;
   const res = await cargoTest(withHiddenTests(code, ex.harness));
+  if (isCancelled(res)) return res;
   const diagnostics = parseDiagnostics(res.diagnostics, userLines);
   if (res.internalError) return fail("internal-error", diagnostics, res.internalError, ruleProblems, res.compileMs);
   if (!res.compiled) return fail("compile-error", diagnostics, res.diagnostics, ruleProblems, res.compileMs);
@@ -144,6 +147,7 @@ async function gradeTests(ex: Exercise, code: string, ruleProblems: string[]): P
         continue;
       }
       const r = await cargoTest(broken);
+      if (isCancelled(r)) return r;
       const caught = !r.internalError && (!r.compiled || parseLibtest(r.output).tests.some((t: { status: string }) => t.status === "failed"));
       tests.push({ name: `Catches the bug: ${m.name}`, pass: caught, note: caught ? undefined : "With this bug planted in the code, all your tests still pass. Add a test that would notice it." });
     }
@@ -152,13 +156,23 @@ async function gradeTests(ex: Exercise, code: string, ruleProblems: string[]): P
   return { status: allPass ? "pass" : "fail", diagnostics, rawDiagnostics: res.diagnostics, tests, ruleProblems, output: "", compileMs: res.compileMs };
 }
 
+export type FreeRun = {
+  compiled: boolean;
+  /** Set when the code couldn't be run at all (it isn't the program's fault). */
+  internalError?: string;
+  diagnostics: Diagnostic[];
+  rawDiagnostics: string;
+  run?: RunResult;
+  note?: string;
+};
+
 /** Free-run: compile and run with custom stdin, no grading. */
-export async function runOnly(code: string, input: RunCase) {
+export async function runOnly(code: string, input: RunCase): Promise<FreeRun | RunCancelled> {
   const res = await compileAndRun(code, { cases: [input] });
+  if (isCancelled(res)) return res;
   const lines = code.split("\n").length;
   return {
     compiled: res.compiled,
-    /** Set when the code couldn't be run at all (it isn't the program's fault). */
     internalError: res.internalError,
     diagnostics: parseDiagnostics(res.diagnostics, lines),
     rawDiagnostics: res.internalError ?? res.diagnostics,
