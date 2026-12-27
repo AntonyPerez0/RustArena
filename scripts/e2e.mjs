@@ -1680,6 +1680,428 @@ await test("symbol bar buttons are named by what they show", async () => {
   for (const [, label, text] of keys) if (!unescape(label).startsWith(unescape(text))) throw new Error(`the "${unescape(text)}" key is named "${unescape(label)}"`);
 });
 
+// ---------------------------------------------------------------- the terms, before a first run
+// Visitors who haven't accepted the terms (`agreed: false`): nothing may be sent to a runner, look
+// like it's running or be counted before they choose "I agree".
+
+/** A page of a visitor who hasn't answered yet, with the programs its browser sent to a runner in `sent`. */
+async function firstVisit({ state, answer, ...opts } = {}) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts, agreed: false });
+  if (state) await seed(ctx, state);
+  if (answer) await saveAgreement(ctx, answer);
+  const sent = [];
+  ctx.on("request", (r) => r.method() === "POST" && sent.push(r.url()));
+  return { ctx, sent, pg: await ctx.newPage() };
+}
+const question = (pg) => pg.getByRole("dialog", { name: "Before you run code" });
+const agree = (pg) => question(pg).getByRole("button", { name: "I agree" }).click();
+/** Everything this browser saved: progress, tries, streaks, stats, settings and code. */
+const marks = async (pg) => {
+  await pg.waitForTimeout(400); // progress is saved after a short wait
+  return pg.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort()]));
+};
+/** The question is open once, and nothing has been sent or says it's running. */
+async function nothingYet(pg, sent, where) {
+  await question(pg).waitFor();
+  if ((await pg.locator("dialog").count()) !== 1) throw new Error(`${where}: more than one question`);
+  if (sent.length) throw new Error(`${where}: sent before "I agree": ${sent.join(", ")}`);
+  const busy = await pg.evaluate(() => /Running|Compiling|Checking/.exec([...document.querySelectorAll('.pill, .actions button, [role="status"]')].map((s) => s.textContent).join(" "))?.[0]);
+  if (busy) throw new Error(`${where}: the page says "${busy}" before "I agree"`);
+}
+/**
+ * One kind of run, for a visitor who hasn't answered: `run` starts it, `ran` waits for its result.
+ * "Not now" and Escape leave no mark and say nothing, and it asks again; one "I agree" runs it
+ * without a second click; after a reload it runs without asking.
+ */
+async function asksOnce(where, { pg, sent }, { run, ran, unchanged = async () => {}, again = run }) {
+  const before = await marks(pg);
+  for (const no of [() => question(pg).getByRole("button", { name: "Not now" }).click(), () => pg.keyboard.press("Escape"), () => question(pg).getByRole("button", { name: "Not now" }).click()]) {
+    await run();
+    await nothingYet(pg, sent, where);
+    await no();
+    await question(pg).waitFor({ state: "detached" });
+    const after = await marks(pg);
+    if (after !== before) throw new Error(`${where}: saying no changed what is saved:\n${before}\n${after}`);
+    if (sent.length) throw new Error(`${where}: sent after saying no: ${sent.join(", ")}`);
+    if (await pg.locator(".results, .runner-problem, .banner, .pill-error, .pill-loading").count()) throw new Error(`${where}: saying no shows a result or an error`);
+    await unchanged();
+  }
+  await run();
+  await nothingYet(pg, sent, where);
+  await agree(pg);
+  await question(pg).waitFor({ state: "detached" });
+  await ran();
+  if (!sent.length) throw new Error(`${where}: it ran, but the test saw no request`);
+  const saved = JSON.parse(await pg.evaluate((k) => localStorage.getItem(k), AGREEMENT_KEY));
+  if (saved.version !== TERMS_VERSION || Number.isNaN(Date.parse(saved.date))) throw new Error(`${where}: saved ${JSON.stringify(saved)}`);
+  if (!again) return;
+  await pg.waitForTimeout(300);
+  await pg.reload();
+  await again();
+  await ran();
+  if (await question(pg).count()) throw new Error(`${where}: asked again after a reload`);
+}
+/** A solved step opens at its next challenge, so go back to the first one to check it again. */
+const checkFirst = (pg) => async () => {
+  const tab = pg.getByRole("button", { name: /^Challenge 1/ });
+  if (await tab.count()) await tab.click();
+  await pg.getByRole("button", { name: /^Check/ }).click();
+};
+/** The solution can be shown after three tries. */
+const hiddenSolution = (pg) => async () => {
+  if (await pg.getByRole("button", { name: "Show solution" }).count()) throw new Error("saying no counted as a try");
+};
+
+await test("the terms: no page asks by itself, and answers checked in the page need no question", async () => {
+  const { ctx, pg, sent } = await firstVisit();
+  for (const r of ["/", codeStep.path, "/deathmatch", "/playground", "/settings"]) {
+    await pg.goto(BASE + r.slice(1));
+    await pg.locator("#main h1").first().waitFor();
+    await pg.waitForTimeout(200);
+    if (await pg.locator("dialog").count()) throw new Error(`${r} asks when it opens`);
+  }
+  await pg.goto(BASE + "daily");
+  await answerRep(pg);
+  await pg.getByText("Solved", { exact: true }).waitFor();
+  await pg.goto(BASE + "placement");
+  await pg.getByRole("button", { name: "Start the quiz" }).click();
+  await answerRep(pg, content.placement);
+  await pg.getByRole("heading", { name: "Question 2 of" }).waitFor();
+  if ((await pg.locator("dialog").count()) || sent.length) throw new Error("a quiz answer asked or sent something");
+  await ctx.close();
+  const asked = everyPage().filter(([, html]) => html.includes("Before you run code"));
+  if (asked.length) throw new Error("pre-rendered into " + asked[0][0]);
+});
+
+await test("the terms: asked before a lesson's first check, by its button and in its blanks", async () => {
+  const v = await firstVisit();
+  const { pg } = v;
+  await pg.goto(BASE + codeStep.path.slice(1));
+  await setEditor(codeStep.s.solution, pg);
+  const run = () => pg.getByRole("button", { name: /^Check/ }).click();
+  await asksOnce("a lesson", v, { run, ran: () => passed(pg), unchanged: hiddenSolution(pg), again: checkFirst(pg) });
+  await v.ctx.close();
+  const f = await firstVisit();
+  await f.pg.goto(BASE + fillStep.path.slice(1));
+  const answers = parseTemplate(fillStep.s.seed).blanks.map((b) => b.answer);
+  for (let i = 0; i < answers.length; i++) await f.pg.locator("input.blank").nth(i).fill(answers[i]);
+  await asksOnce("a fill-in lesson", f, { run: () => f.pg.locator("input.blank").last().press("Enter"), ran: () => passed(f.pg), unchanged: hiddenSolution(f.pg), again: checkFirst(f.pg) });
+  await f.ctx.close();
+});
+
+await test("the terms: asked before running a lesson's program with your own input", async () => {
+  const v = await firstVisit();
+  const { pg } = v;
+  await pg.goto(BASE + stdinStep.path.slice(1));
+  await setEditor(stdinStep.s.solution, pg);
+  const run = async () => {
+    if (!(await pg.locator("#stdin").count())) await pg.getByRole("button", { name: "Run with my input" }).click();
+    await pg.getByRole("button", { name: "Run", exact: true }).click();
+  };
+  await asksOnce("own input", v, { run, ran: () => pg.locator(".freerun .console").waitFor({ timeout: 120000 }) });
+  await v.ctx.close();
+});
+
+if (testStep)
+  await test("the terms: asked before cargo test runs the learner's own tests", async () => {
+    const v = await firstVisit();
+    await v.pg.goto(BASE + testStep.path.slice(1));
+    await setEditor(testStep.s.solution, v.pg);
+    await asksOnce("own tests", v, { run: () => v.pg.getByRole("button", { name: /^Check/ }).click(), ran: () => passed(v.pg), unchanged: hiddenSolution(v.pg), again: checkFirst(v.pg) });
+    await v.ctx.close();
+  });
+
+await test("the terms: asked before a project milestone's first check", async () => {
+  const v = await firstVisit();
+  const p = content.projects[0];
+  await v.pg.goto(`${BASE}projects/${p.id}`);
+  await setEditor(p.milestones[0].solution, v.pg);
+  await asksOnce("a project", v, { run: () => v.pg.getByRole("button", { name: /^Check milestone/ }).click(), ran: () => passed(v.pg), unchanged: hiddenSolution(v.pg) });
+  await v.ctx.close();
+});
+
+await test("the terms: a Deathmatch boss rep asks without costing a shot, the run or time on the clock", async () => {
+  const v = await firstVisit({ state: { settings: { sound: false, unlockAll: true, topics: null, boss: true, keys: true } } });
+  const { pg } = v;
+  await pg.goto(BASE + "deathmatch");
+  await pg.getByRole("button", { name: /^Casual/ }).click();
+  // Quick reps are checked in the page: they don't ask.
+  while (!(await pg.locator(".rep-boss").count())) {
+    await answerRep(pg);
+    if (await question(pg).count()) throw new Error("a quick rep asked");
+    await pg.waitForTimeout(80);
+  }
+  const shown = Date.now();
+  const id = await pg.locator(".rep-boss").getAttribute("data-drill");
+  await setEditor(content.drills.find((d) => d.id === id).exercise.solution, pg);
+  let asking = 0;
+  await asksOnce("a boss rep", v, {
+    run: async () => {
+      await pg.getByRole("button", { name: /^Fire/ }).click();
+      await question(pg).waitFor();
+      const from = Date.now();
+      await pg.waitForTimeout(1500);
+      asking += Date.now() - from;
+    },
+    unchanged: async () => {
+      await pg.locator(".boss-banner", { hasText: "3 shots left" }).waitFor();
+      if ((await pg.locator(".hud-n").innerText()) !== "7") throw new Error("the streak changed");
+    },
+    ran: () => pg.locator(".kf").nth(5).waitFor().then(() => pg.waitForFunction(() => document.querySelector(".hud-n")?.textContent === "8", null, { timeout: 240000 })),
+    again: null,
+  });
+  const clock = parseFloat(await pg.locator(".kf-time").first().innerText()) * 1000;
+  const most = Date.now() - shown - asking + 200;
+  if (clock > most) throw new Error(`the rep took ${clock} ms on the clock; without the question it was at most ${most}`);
+  await v.ctx.close();
+});
+
+await test("the terms: asked before the Playground's first run, with Run and with Ctrl+Enter", async () => {
+  const v = await firstVisit();
+  const { pg } = v;
+  await pg.goto(BASE + "playground");
+  await setEditor('fn main() {\n    println!("first run");\n}\n', pg);
+  let n = 0;
+  await asksOnce("the Playground", v, {
+    run: async () => (n++ % 2 ? pg.getByRole("button", { name: /^Run/ }).click() : pg.locator(".cm-content").press("Control+Enter")),
+    ran: () => pg.locator(".playground .console", { hasText: "first run" }).waitFor({ timeout: 120000 }),
+  });
+  await v.ctx.close();
+});
+
+await test("the terms: asked before a shared program runs, and before the question about the learner's own runner", async () => {
+  const link = shareLink({ code: 'fn main() {\n    println!("from a link");\n}\n' });
+  const ran = (pg) => () => pg.locator(".playground .console", { hasText: "from a link" }).waitFor({ timeout: 120000 });
+  const v = await firstVisit();
+  await v.pg.goto(link);
+  await v.pg.locator(".shared-notice").waitFor();
+  await asksOnce("a shared program", v, { run: () => v.pg.getByRole("button", { name: /^Run/ }).click(), ran: ran(v.pg) });
+  await v.ctx.close();
+  const own = await firstVisit({ state: { settings: { runnerUrl: RUNNER } } });
+  const asked = [];
+  own.pg.on("dialog", (d) => (asked.push(d.message()), d.accept()));
+  await own.pg.goto(link);
+  await own.pg.locator(".shared-notice").waitFor();
+  const run = () => own.pg.getByRole("button", { name: /^Run/ }).click();
+  await run();
+  await question(own.pg).getByText(`Your code is sent to ${new URL(RUNNER).host}, the runner you chose in Settings, to be compiled and run.`).waitFor();
+  await question(own.pg).getByRole("button", { name: "Not now" }).click();
+  await own.pg.waitForTimeout(300);
+  if (asked.length || own.sent.length) throw new Error("after Not now it went on to the next question, or ran");
+  await run();
+  await agree(own.pg);
+  await ran(own.pg)();
+  if (asked.length !== 1 || !/came from a link/.test(asked[0])) throw new Error("the own runner's questions: " + JSON.stringify(asked));
+  await own.ctx.close();
+});
+
+await test("the terms: asked before Settings sends its test program to the runner", async () => {
+  const v = await firstVisit();
+  await v.pg.goto(BASE + "settings");
+  await asksOnce("the connection test", v, {
+    run: () => v.pg.getByRole("button", { name: "Test the connection" }).click(),
+    unchanged: async () => {
+      const said = (await v.pg.locator('#runner [role="status"]').textContent())?.trim();
+      if (said) throw new Error("Not now left the message: " + said);
+    },
+    ran: () => v.pg.getByText(/It works: compiled and ran/).waitFor({ timeout: 120000 }),
+  });
+  await v.ctx.close();
+});
+
+await test("the terms: what the question says, its link and its keys", async () => {
+  const { ctx, pg, sent } = await firstVisit();
+  await pg.goto(BASE + "playground");
+  const editor = pg.locator(".cm-content");
+  await editor.press("Control+Enter");
+  const q = question(pg);
+  await q.waitFor();
+  const said = (await q.innerText()).replace(/\s+/g, " ");
+  for (const line of [
+    "You are responsible for the code you run and for what it does.",
+    "Don't use RustArena to attack, harm or deceive anyone, or to break the law.",
+    "RustArena comes without warranty, and its author's liability is limited as far as the law allows.",
+    "Your code is sent to the Rust Playground to be compiled and run.",
+    'By choosing "I agree", you accept the Terms',
+  ])
+    if (!said.includes(line)) throw new Error(`the question doesn't say "${line}": ${said}`);
+  // The focus is in the dialog but on no button, so a held Ctrl+Enter answers nothing.
+  const focus = () => pg.evaluate(() => (document.activeElement?.matches("dialog") ? "dialog" : document.activeElement?.closest("dialog") ? document.activeElement.textContent.trim() : "outside"));
+  if ((await focus()) !== "dialog") throw new Error("the focus is on " + (await focus()));
+  for (const key of ["Control+Enter", "Enter", "Space"]) await pg.keyboard.press(key);
+  if (!(await q.isVisible()) || sent.length) throw new Error("a key pressed on the dialog itself answered");
+  // The terms open in a new tab, so the program here stays.
+  await pg.keyboard.press("Tab");
+  if (!/^Terms/.test(await focus())) throw new Error("the first Tab stop is " + (await focus()));
+  const [terms] = await Promise.all([ctx.waitForEvent("page"), pg.keyboard.press("Enter")]);
+  await terms.getByRole("heading", { name: "Terms and privacy", level: 1 }).waitFor();
+  if (new URL(terms.url()).pathname !== `${BASE_PATH}terms/`) throw new Error("the link opens " + terms.url());
+  await terms.close();
+  if (!(await q.isVisible())) throw new Error("opening the terms closed the question");
+  // Escape gives the focus back to the editor, and the keyboard alone can accept and run.
+  await pg.keyboard.press("Escape");
+  await q.waitFor({ state: "detached" });
+  if (!(await editor.evaluate((e) => e === document.activeElement))) throw new Error("Escape didn't give the focus back to the editor");
+  await pg.keyboard.press("Control+Enter");
+  await q.waitFor();
+  await pg.keyboard.press("Tab");
+  await pg.keyboard.press("Tab");
+  if ((await focus()) !== "I agree") throw new Error("the second Tab stop is " + (await focus()));
+  await pg.keyboard.press("Enter");
+  await pg.locator(".playground .console", { hasText: "Hello, Ferris!" }).waitFor({ timeout: 120000 });
+  if (!(await editor.evaluate((e) => e === document.activeElement))) throw new Error("accepting didn't give the focus back to the editor");
+  if (sent.length !== 1) throw new Error(`one answer sent ${sent.length} programs`);
+  await ctx.close();
+});
+
+await test("the terms: quick clicks and two tabs give one question and one run", async () => {
+  const { ctx, pg } = await firstVisit();
+  // A runner that fails, so no answer is kept and every run is a request.
+  await ctx.unroute(/^https:\/\/play\.rust-lang\.org\/(execute|evaluate\.json)$/);
+  let runs = 0;
+  await ctx.route(/play\.rust-lang\.org/, (r) => (runs++, r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "" })));
+  await ctx.route(/play\.rust-lang\.org/, (r) => (r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : r.fallback()));
+  await pg.goto(BASE + "playground");
+  const run = pg.getByRole("button", { name: /^Run/ });
+  await run.waitFor();
+  await run.evaluate((b) => (b.click(), b.click(), b.click()));
+  await question(pg).waitFor();
+  if ((await pg.locator("dialog").count()) !== 1) throw new Error("clicks stacked the question");
+  // A double-click on Run whose second click lands on "I agree" isn't an answer.
+  const at = await question(pg).getByRole("button", { name: "I agree" }).boundingBox();
+  await pg.keyboard.press("Escape");
+  await question(pg).waitFor({ state: "detached" });
+  await pg.evaluate(({ x, y, width, height }) => {
+    const b = [...document.querySelectorAll("button")].find((x) => /^Run/.test(x.textContent.trim()));
+    b.dataset.style = b.style.cssText;
+    b.style.cssText = `position:fixed;z-index:99;left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+  }, at);
+  await pg.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2);
+  await question(pg).waitFor();
+  await pg.waitForTimeout(300);
+  if (!(await question(pg).isVisible()) || (await pg.evaluate((k) => localStorage.getItem(k), AGREEMENT_KEY)) || runs) throw new Error("a double-click on Run accepted the terms");
+  // Another tab accepts while this one still asks: this one runs nothing by itself, and doesn't ask again.
+  const other = await ctx.newPage();
+  await other.goto(BASE + "playground");
+  await other.getByRole("button", { name: /^Run/ }).click();
+  await agree(other);
+  await other.locator(".runner-problem").waitFor();
+  if (runs !== 1) throw new Error(`the other tab's answer started ${runs} runs`);
+  if ((await pg.locator("dialog").count()) !== 1) throw new Error("this tab doesn't show one question");
+  await question(pg).getByRole("button", { name: "Not now" }).click();
+  await question(pg).waitFor({ state: "detached" });
+  await run.click();
+  await pg.locator(".runner-problem").waitFor();
+  if (await question(pg).count()) throw new Error("this tab asks although the other one accepted");
+  if (runs !== 2) throw new Error(`expected one run in each tab, got ${runs}`);
+  await other.close();
+  await ctx.close();
+  // And a real double-click on "I agree" itself starts one run.
+  const twice = await firstVisit();
+  await twice.ctx.unroute(/^https:\/\/play\.rust-lang\.org\/(execute|evaluate\.json)$/);
+  let n = 0;
+  await twice.ctx.route(/play\.rust-lang\.org/, (r) => (n += r.request().method() === "POST", r.fulfill({ status: r.request().method() === "POST" ? 500 : 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: "" })));
+  await twice.pg.goto(BASE + "playground");
+  await twice.pg.getByRole("button", { name: /^Run/ }).click();
+  const b = await question(twice.pg).getByRole("button", { name: "I agree" }).boundingBox();
+  await twice.pg.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+  await twice.pg.locator(".runner-problem").waitFor();
+  if (n !== 1) throw new Error(`a double-click on I agree started ${n} runs`);
+  await twice.ctx.close();
+});
+
+await test("the terms: an older version or a damaged answer asks again, and going back to another page is Not now", async () => {
+  for (const answer of [{ version: TERMS_VERSION - 1, date: "2026-12-27T00:00:00.000Z" }, "{damaged"]) {
+    const { ctx, pg, sent } = await firstVisit({ answer });
+    await pg.goto(BASE + "about/");
+    await pg.locator("#main-nav").getByRole("link", { name: "Playground" }).click();
+    await pg.getByRole("button", { name: /^Run/ }).click();
+    await nothingYet(pg, sent, "an answer that doesn't count");
+    await pg.goBack();
+    await pg.getByRole("heading", { name: "About RustArena", level: 1 }).waitFor();
+    await question(pg).waitFor({ state: "detached" });
+    const focused = await pg.evaluate(() => document.activeElement?.tagName);
+    if (focused !== "H1") throw new Error("after going back the focus is on " + focused);
+    await pg.waitForTimeout(300);
+    if (sent.length) throw new Error("going back ran the program");
+    await ctx.close();
+  }
+});
+
+await test("the terms: with storage blocked, the answer counts until the page closes", async () => {
+  const { ctx, pg, sent } = await firstVisit();
+  await ctx.addInitScript(() => {
+    Storage.prototype.setItem = Storage.prototype.getItem = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+  });
+  await pg.goto(BASE + "playground");
+  const run = () => pg.getByRole("button", { name: /^Run/ }).click();
+  await run();
+  await agree(pg);
+  await pg.locator(".playground .console", { hasText: "Hello, Ferris!" }).waitFor({ timeout: 120000 });
+  await setEditor('fn main() {\n    println!("second run");\n}\n', pg);
+  await run();
+  await pg.locator(".playground .console", { hasText: "second run" }).waitFor({ timeout: 120000 });
+  if (sent.length !== 2) throw new Error(`sent ${sent.length} programs`);
+  await pg.reload();
+  await run();
+  await question(pg).waitFor();
+  await ctx.close();
+});
+
+await test("the terms: the question passes axe and fits a 320px screen, in both themes and with the largest text", async () => {
+  for (const colorScheme of ["dark", "light"])
+    for (const [width, height, textScale] of [[1360, 900, 1], [320, 640, 1], [320, 480, 1.4]]) {
+      const where = `${colorScheme}, ${width}px, text ${textScale}`;
+      const { ctx, pg } = await firstVisit({ viewport: { width, height }, colorScheme, state: { settings: { textScale } } });
+      await pg.goto(BASE + codeStep.path.slice(1));
+      await pg.getByRole("button", { name: /^Check/ }).click();
+      await question(pg).waitFor();
+      if ((await pg.evaluate(() => document.documentElement.dataset.theme)) !== colorScheme) throw new Error(where + ": wrong theme");
+      if (await question(pg).evaluate((d) => d.scrollTop)) throw new Error(where + ": it doesn't open at its top");
+      await axe(`the question about the terms, ${where}`, pg);
+      const fit = await question(pg).evaluate((d) => {
+        const box = d.getBoundingClientRect();
+        const targets = [...d.querySelectorAll("a, button")].map((t) => t.getBoundingClientRect());
+        return {
+          inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
+          sideways: d.scrollWidth - d.clientWidth,
+          small: targets.filter((t) => t.height < 24 || t.width < 24).length,
+        };
+      });
+      if (!fit.inside || fit.sideways > 0 || fit.small) throw new Error(`${where}: ${JSON.stringify(fit)}`);
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `terms-question-${colorScheme}-${width}-${textScale}.png`) });
+      await agree(pg); // reachable by scrolling when the text is long
+      await question(pg).waitFor({ state: "detached" });
+      await ctx.close();
+    }
+});
+
+await test("the terms: asked offline too, and accepting them still says why the code can't run", async () => {
+  const { ctx, pg } = await firstVisit({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+  await pg.goto(BASE + "playground");
+  await pg.evaluate(() => navigator.serviceWorker.ready);
+  await pg.waitForTimeout(1000);
+  await ctx.setOffline(true);
+  await ctx.route(/play\.rust-lang\.org/, (r) => r.abort("internetdisconnected"));
+  await pg.reload();
+  await pg.getByRole("button", { name: /^Run/ }).click();
+  await agree(pg);
+  await pg.locator(".runner-problem").waitFor({ timeout: 60000 });
+  await pg.reload();
+  await pg.getByRole("button", { name: /^Run/ }).click();
+  await pg.locator(".runner-problem").waitFor({ timeout: 60000 });
+  if (await question(pg).count()) throw new Error("asked again");
+  await ctx.close();
+});
+
+await test("the terms: the page says a first run asks, and that the answer is saved here", async () => {
+  const text = distPage("/terms").replace(/<!-- -->/g, "").replace(/&#x27;/g, "'");
+  for (const said of ["Last updated: 27 December 2026.", "By using it you agree to these terms. Before your first run of code here, the site also asks you to accept them. If you don't agree with them, please don't use the site.", "along with whether you accepted the terms, and when"])
+    if (!text.includes(said)) throw new Error(`the terms don't say "${said}"`);
+});
+
 await a11yCtx.close();
 
 // Last: every page and feature the tests above used (theme, editor, runs, sync, QR code, share image...).
