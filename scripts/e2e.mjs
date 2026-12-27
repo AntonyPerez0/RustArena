@@ -892,6 +892,15 @@ await test("certificate: appears when every step is done and its share link open
   const ctx = await browser.newContext({ serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
   const steps = Object.fromEntries(content.modules.flatMap((m) => m.steps.map((s) => [s.id, { done: true, hintsUsed: 0, clean: true, doneAt: Date.UTC(2026, 8, 1) }])));
   await seed(ctx, { steps, settings: { certName: "Ferris Crab" } });
+  // Keeps the text drawn on the share image.
+  await ctx.addInitScript(() => {
+    window.drawn = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      window.drawn.push(text);
+      return fillText.call(this, text, ...rest);
+    };
+  });
   const pg = await ctx.newPage();
   await pg.goto(BASE + "certificate");
   await pg.locator(".cert-name", { hasText: "Ferris Crab" }).waitFor();
@@ -906,6 +915,8 @@ await test("certificate: appears when every step is done and its share link open
   if (file.suggestedFilename() !== "rustarena-certificate-course.png") throw new Error("share image is " + file.suggestedFilename());
   const size = fs.statSync(await file.path()).size;
   if (size < 10000) throw new Error("share image is only " + size + " bytes");
+  const drawn = (await pg.evaluate(() => window.drawn)).join(" ");
+  if (!drawn.includes(made)) throw new Error("the share image doesn't say it isn't verified: " + drawn);
   await pg.getByRole("button", { name: "Copy link" }).click();
   const url = await pg.evaluate(() => navigator.clipboard.readText());
   if (!url.includes("/certificate/#view=")) throw new Error("bad share link " + url);
