@@ -9,6 +9,9 @@ import { SITE_URL } from "../lib/site";
 
 type Cert = { kind: "course" | "pro"; name: string; date: string; steps: number; clean: number; rank: string; repo?: string };
 
+/** On every certificate: the card, its label for screen readers, and the shared image. */
+const MADE = "Made in the learner's own browser. Not verified, and not an accredited qualification.";
+
 const TITLES = { course: "Rust Programming", pro: "Professional Rust (Pro Track)" };
 
 function encode(c: Cert) {
@@ -32,7 +35,7 @@ function courseStatus(s: State) {
 function CertCard({ c }: { c: Cert }) {
   const date = new Date(c.date + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
   return (
-    <div className="cert" role="img" aria-label={`Certificate: ${c.name} completed ${TITLES[c.kind]} on ${date}`}>
+    <div className="cert" role="img" aria-label={`Certificate: ${c.name} completed ${TITLES[c.kind]} on ${date}. ${MADE}`}>
       <div className="cert-brand">RustArena</div>
       <div className="cert-kicker">Certificate of completion</div>
       <div className="cert-name">{c.name}</div>
@@ -53,6 +56,7 @@ function CertCard({ c }: { c: Cert }) {
         <span>{date}</span>
         <span>{SITE_URL.replace(/^https?:\/\//, "")}</span>
       </div>
+      <div className="cert-made">{MADE}</div>
     </div>
   );
 }
@@ -132,7 +136,7 @@ export default function Certificate() {
             <button className="btn btn-primary" onClick={() => window.print()}>
               Print or save as PDF
             </button>
-            <ShareButton card={{ kicker: "Certificate of completion", title: TITLES[c.kind], lines: [c.name], file: `rustarena-certificate-${c.kind}.png` }} text={`I completed ${TITLES[c.kind]} on RustArena.`} label="Share image" />
+            <ShareButton card={{ kicker: "Certificate of completion", title: TITLES[c.kind], lines: [c.name], note: MADE, file: `rustarena-certificate-${c.kind}.png` }} text={`I completed ${TITLES[c.kind]} on RustArena.`} label="Share image" />
             <button
               className="btn"
               onClick={async () => {

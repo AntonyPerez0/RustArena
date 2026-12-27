@@ -2,7 +2,6 @@ id: hashmaps
 title: HashMaps and sets
 phase: "Structuring data"
 summary: "Look things up by key with HashMap, count with the entry API, keep unique values with HashSet, and combine sets. Plus why hash order changes from run to run, and when to reach for BTreeMap and BTreeSet instead."
-roadmap: [HashMap, HashSet, BTreeMap, BTreeSet]
 steps:
   - title: Looking things up with HashMap
     id: hashmaps-1

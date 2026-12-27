@@ -736,6 +736,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .cert-title { font-size: clamp(1.2rem, 3.5vw, 1.8rem); font-weight: 700; }
 .cert-detail { font-size: 0.92rem; color: #3d3527; max-width: 46ch; margin: 0 auto; font-family: var(--sans); }
 .cert-foot { display: flex; justify-content: space-between; margin-top: 1rem; font-family: var(--sans); font-size: 0.85rem; color: #5a4a2c; }
+.cert-made { font-family: var(--sans); font-size: 0.85rem; color: #5a4a2c; }
 .cert-note { margin-top: 1rem; }
 @media print {
   .topbar, .footer, .no-print, .page-head, .card, .skip-link { display: none !important; }
@@ -934,7 +935,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .cta-compiler { display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap; max-width: 640px; }
 
 @media (max-width: 1100px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 3rem; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
   .shot { transform: none; }
   .facts-grid { grid-template-columns: repeat(3, 1fr); }
   .fact:nth-child(4) { border-left: 0; }
@@ -948,7 +949,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
   .hero { padding: 3rem 0 3.5rem; }
   .hero h1 { font-size: clamp(2.3rem, 10.5vw, 3rem); }
   .hero-lead { font-size: 1.05rem; }
-  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-actions .btn { flex: 1 1 100%; white-space: normal; }
   .how { grid-template-columns: 1fr; }
   .features { grid-template-columns: 1fr; }
   .feature-wide, .feature-wide-md { grid-column: auto; }
@@ -1028,9 +1029,9 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .runner-custom input { flex: 1; min-width: 0; }
 .settings .card + .card { margin-top: 1rem; }
 
-/* ---------- roadmap (a vertical path of sections, like roadmap.sh) */
-.rm-overall { display: flex; align-items: center; gap: 0.75rem; max-width: 420px; }
-.rm-overall .bar { flex: 1; }
+/* ---------- roadmap (a vertical path of the course's phases) */
+.rm-overall { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; max-width: 520px; }
+.rm-overall .bar { flex: 1 1 10rem; }
 .rm { list-style: none; padding: 0; margin: 2rem 0; position: relative; display: grid; gap: 1.25rem; }
 .rm::before { content: ""; position: absolute; left: 1.35rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 3px; background: linear-gradient(var(--amber), var(--ferris) 40%, var(--rust)); opacity: 0.55; }
 .rm-section { position: relative; display: grid; grid-template-columns: 2.7rem 1fr; gap: 1rem; align-items: start; }
@@ -1043,14 +1044,12 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .rm-item { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.7rem; }
 .rm-topic { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--text); }
 .rm-topic:hover { color: var(--accent-fg); }
-.rm-topic-plain { color: var(--text2); }
-.rm-meta { margin-top: 0.25rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: center; padding-left: 1.6rem; }
+.rm-summary { margin: 0.25rem 0 0; padding-left: 1.6rem; color: var(--text2); }
+.rm-meta { margin: 0.25rem 0 0; padding-left: 1.6rem; }
 .rm-status { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; flex: none; }
 .rm-done { color: var(--good); }
 .rm-todo { color: var(--muted); }
-.rm-ext { color: var(--muted); }
 .rm-pie { width: 1rem; height: 1rem; border-radius: 50%; background: conic-gradient(var(--accent) var(--p), var(--tint-strong) 0); }
-.rm-pro, .rm-link { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; }
 @media (max-width: 560px) {
   .rm::before { left: 1.05rem; }
   .rm-section { grid-template-columns: 2.1rem 1fr; gap: 0.6rem; }

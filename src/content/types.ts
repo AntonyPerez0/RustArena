@@ -44,8 +44,6 @@ export type Module = {
   title: string;
   phase: string;
   summary: string;
-  /** roadmap.sh-style topics this module covers, for the roadmap page. */
-  roadmap?: string[];
   steps: Step[];
 };
 
@@ -106,12 +104,10 @@ export type Topic = {
   output: string;
 };
 
-/** One node of the roadmap page: a roadmap.sh-style topic and the modules that teach it. */
-export type RoadmapSection = {
-  title: string;
-  summary: string;
-  items: { title: string; modules?: string[]; pro?: string[]; note?: string; links?: { label: string; url: string }[] }[];
-};
+/** A module or project on the roadmap page. `size`: a module's lessons, a guided project's milestones or a Pro Track project's hours. */
+export type RoadmapItem = { kind: "module" | "project" | "pro"; id: string; title: string; summary: string; size: number };
+/** One node of the roadmap page: a phase of the course, or the Pro Track (scripts/roadmap.mjs makes them). */
+export type RoadmapSection = { title: string; items: RoadmapItem[] };
 
 export type Content = {
   generatedAt: string;
@@ -125,5 +121,4 @@ export type Content = {
   topics: Topic[];
   /** The "Where to go next" page. */
   next: { title: string; /** A shorter title for search results. */ page_title?: string; description: string; body: string };
-  roadmap: RoadmapSection[];
 };

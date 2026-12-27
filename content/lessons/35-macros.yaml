@@ -2,7 +2,6 @@ id: macros
 title: Macros
 phase: "Advanced Rust"
 summary: Code that writes code. Build your own macro_rules! macros (from one-liners to repetition, recursion and small DSLs), debug them, and see what procedural macros like derive(Debug) and derive(Serialize) generate.
-roadmap: ["Declarative Macros with macro_rules!", "Procedural Macros & Custom Derive", "Domain Specific Languages (DSLs)"]
 steps:
   - title: Your first macro_rules! macro
     id: macros-1

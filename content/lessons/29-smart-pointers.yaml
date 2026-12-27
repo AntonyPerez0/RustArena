@@ -2,7 +2,6 @@ id: smart-pointers
 title: Smart Pointers
 phase: "Idiomatic Rust"
 summary: Box for heap values and recursive types like lists and trees, Deref and Drop, Rc for shared ownership, RefCell and Cell for changing data behind a shared reference, and Weak for parent links that don't leak.
-roadmap: [Rc, "Deep Dive: Stack vs Heap"]
 steps:
   - title: "Box: a value on the heap"
     id: smart-pointers-1

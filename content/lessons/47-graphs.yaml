@@ -2,7 +2,6 @@ id: graphs
 title: Graphs and Trees
 phase: "Algorithms and data structures"
 summary: Model networks, dependencies and maps as graphs. Adjacency lists, BFS for shortest hops, DFS with recursion or a stack, topological sort, Dijkstra with a BinaryHeap, binary trees with Option<Box<Node>>, and union-find.
-roadmap: [Graphs, Trees, BFS, DFS, Shortest Path]
 steps:
   - title: "Representing graphs: adjacency lists"
     id: graphs-1

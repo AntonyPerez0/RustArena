@@ -2,7 +2,6 @@ id: generics
 title: Generics
 phase: "Errors and abstraction"
 summary: "Write a function or a type once and use it with many types. Generic functions, trait bounds like T: PartialOrd + Copy, generic structs, enums and impl blocks, why generics cost nothing at run time, and const generics for arrays of any length."
-roadmap: ["Traits & Generics", Trait Bounds and Associated Types]
 steps:
   - title: Generic functions
     id: generics-1

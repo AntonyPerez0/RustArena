@@ -15,7 +15,6 @@ From your first `println!` to async web services. No install, no account.
 [![Build](https://img.shields.io/github/actions/workflow/status/AntonyPerez0/RustArena/deploy.yml?branch=main&style=flat-square&label=build)](https://github.com/AntonyPerez0/RustArena/actions/workflows/deploy.yml)
 [![Rust: stable](https://img.shields.io/badge/Rust-stable-F74C00?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![Edition 2024](https://img.shields.io/badge/edition-2024-B7410E?style=flat-square)](https://doc.rust-lang.org/edition-guide/rust-2024/)
-[![Follows roadmap.sh/rust](https://img.shields.io/badge/follows-roadmap.sh%2Frust-F9A11B?style=flat-square)](https://roadmap.sh/rust)
 [![React 18](https://img.shields.io/badge/React-18-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -36,8 +35,8 @@ From your first `println!` to async web services. No install, no account.
 ## Why RustArena
 
 - **The real compiler, borrow checker included.** Every check is compiled by the current stable `rustc` (edition 2024). Its messages are shown with their snippet, a plain-English note for common error codes and a link to the official error index.
-- **It follows the community roadmap.** The curriculum follows the [Rust developer roadmap](https://roadmap.sh/rust), and the Roadmap page links every topic on it to the lessons and projects that teach it, with your progress.
-- **From zero to job-ready.** Ownership and borrowing, traits, error handling, iterators and async, then Rust at work: serde, anyhow and thiserror, command-line tools and web services. The Pro Track continues on a real machine with the tools Rust teams use.
+- **The whole course on one page.** The Roadmap page lists every module and project in order, each project where it fits in the course, with your progress.
+- **From your first program to real projects.** Ownership and borrowing, traits, error handling, iterators and async, then Rust at work: serde, anyhow and thiserror, command-line tools and web services. The Pro Track continues on a real machine with the tools Rust teams use.
 - **No install, no account.** RustArena is a static site with no server of its own. Your code runs on the official [Rust Playground](https://play.rust-lang.org), or on your own computer with the local runner.
 
 ## What's inside
@@ -45,7 +44,7 @@ From your first `println!` to async web services. No install, no account.
 | Feature | What you get |
 |---|---|
 | **Course** | 48 modules and 313 steps, from `println!` to professional Rust. Early steps are fill-in-the-blank; later steps have you write whole programs, functions checked by hidden `#[test]`s, and your own test suites graded against planted bugs. Every step has hints you reveal one at a time and a "show solution" escape hatch. |
-| **Roadmap** | Every topic on roadmap.sh/rust, in order, linked to the lessons and projects that teach it. |
+| **Roadmap** | Every module and project of the course, in order, with your progress. |
 | **Deathmatch** | 936 quick drills, including 78 interview questions: predict the output, fill the token, spot the bug, and "does this compile?" against the borrow checker. Each drill unlocks when you finish the lesson step that teaches it, and every 8th rep is a boss rep you compile for real. One life, three lives, a spaced-review warm-up or interview prep. |
 | **Projects** | 10 guided multi-milestone builds, from a to-do list manager and a bank ledger to a calculator with a real parser, a log analyzer, a generic matrix library and a parallel task scheduler. Your code carries forward between milestones. |
 | **Pro Track** | 12 projects on a real machine (GitHub Codespaces or your own computer): rustup and Cargo, Git and pull requests, rustfmt and clippy, unit, integration and property tests graded by mutation testing, clap, Tokio networking, an axum REST API, SQLx and SQLite, criterion benchmarks, and a capstone service with Docker and CI. Each is graded by GitHub Actions in your own repository. |
@@ -66,15 +65,11 @@ Every feature is described in detail in [`docs/ARCHITECTURE.md`](docs/ARCHITECTU
       <br><sub><b>Lessons.</b> A short lesson and three challenges per step, checked by the real Rust compiler.</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="docs/images/roadmap.png"><img src="docs/images/roadmap.png" alt="The Roadmap page: the roadmap's sections, with each topic linked to the lessons that teach it"></a>
-      <br><sub><b>Roadmap.</b> Every topic on roadmap.sh/rust, linked to the lessons that teach it.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <a href="docs/images/deathmatch.png"><img src="docs/images/deathmatch.png" alt="A Deathmatch drill in interview prep mode: predict the output of a short Rust program"></a>
       <br><sub><b>Deathmatch.</b> Endless quick drills with lives, streaks and boss reps.</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="docs/images/playground.png"><img src="docs/images/playground.png" alt="The Playground: a Rust program that reads a name, its input, and the output it printed"></a>
       <br><sub><b>Playground.</b> Run any Rust program with input and arguments, with popular crates available.</sub>
@@ -151,7 +146,7 @@ npm run runner     # optional: run code on this machine instead of the Playgroun
 | `npm run content` | Builds the generated content from `content/**/*.yaml`, compiling and running everything with your Rust toolchain |
 | `npm run runner` | A local stand-in for the Rust Playground on `127.0.0.1:8787` |
 | `npm run build` | Type-checks and builds `dist/` (and the server build in `dist-ssr/`), packs the Pro Track starter, and pre-renders every page |
-| `npm run test:unit` | Tests who the local runner answers, the limits on shared links and how compiler messages are quoted |
+| `npm run test:unit` | Tests who the local runner answers, the limits on shared links, how compiler messages are quoted and that the roadmap has the whole course |
 | `npm run test:e2e` | Drives the real UI in headless Chromium, with code run by the local runner, including axe accessibility scans and SEO checks |
 | `npm run check:pro` | Checks every Pro Track grader: the starter must fail and the reference solution must pass |
 
@@ -161,7 +156,7 @@ More on each script, and how to deploy your own copy to GitHub Pages, is in [`do
 
 [`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request and every push to `main`, and publishes to GitHub Pages only after the first three of these pass:
 
-- **Unit tests**: who the local runner answers, the limits on shared links and how compiler messages are quoted.
+- **Unit tests**: who the local runner answers, the limits on shared links, how compiler messages are quoted and that the roadmap has the whole course.
 - **Content build**: every lesson solution, worked example, drill and project milestone compiles and runs with the real Rust compiler, and every expected output must match.
 - **Browser tests**: the real UI in headless Chromium, with axe (WCAG 2.2 AA) on every page type in both themes, phone widths, offline use, the pages' Content-Security-Policy and SEO checks.
 - **Lighthouse**, on pull requests: performance, accessibility, best practices and SEO scores.
@@ -171,7 +166,7 @@ More on each script, and how to deploy your own copy to GitHub Pages, is in [`do
 ## Project layout
 
 ```
-content/       Lessons, drills, projects, topics and the roadmap (YAML)
+content/       Lessons, drills, projects and topics (YAML)
 pro-track/     The Pro Track: starter repository, graders and reference solutions
 runner-deps/   The crates lesson code may use
 scripts/       Content build, local runner, pre-rendering and browser tests
@@ -202,12 +197,16 @@ RustArena is one of four sites that teach a language the same way, free.
 
 ## Feedback
 
-Found a mistake in a lesson, or an exercise that rejects a correct answer? Every exercise on the site has a "Report a problem" link, or you can [open an issue](https://github.com/AntonyPerez0/RustArena/issues/new) here.
+Found a mistake in a lesson, or an exercise that rejects a correct answer? Every exercise on the site has a "Report a problem" link, or you can [open an issue](https://github.com/AntonyPerez0/RustArena/issues/new) here. For abuse, copyright and private matters, email contact@rustarena.app.
+
+## License
+
+The code (the site, its scripts and tests, and the Pro Track) is under the [MIT license](LICENSE). The lesson content in `content/`, and the files the build makes from it, is © 2026 Antony Perez, all rights reserved.
 
 ## Credits
 
 - Code is compiled and run by the [Rust Playground](https://play.rust-lang.org), a free, shared service.
-- The curriculum order follows [roadmap.sh/rust](https://roadmap.sh/rust). RustArena is not affiliated with roadmap.sh.
+- The course was first planned with the help of the community Rust roadmap at [roadmap.sh/rust](https://roadmap.sh/rust). RustArena isn't affiliated with it.
 - **Ferris the crab**, the community's unofficial mascot by Karen Rustad Tölva, is in the public domain (CC0), from [rustacean.net](https://rustacean.net/). The RustArena logo is our own drawing of a crab.
 - The packages, fonts and artwork the site is built with, and their licenses: [third-party notices](THIRD_PARTY_NOTICES.md).
 

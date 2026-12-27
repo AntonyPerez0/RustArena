@@ -2,7 +2,6 @@ id: compound
 title: Tuples, Arrays and a First Vec
 phase: "Foundations"
 summary: Group values together. Tuples bundle a few values of any type, arrays hold a fixed row of values of one type, and Vec is a list that grows while the program runs.
-roadmap: [Tuple, Array, Vector]
 steps:
   - title: "Tuples: several values in one"
     id: compound-1

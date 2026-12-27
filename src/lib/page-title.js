@@ -7,7 +7,7 @@
 
 export const SITE = "RustArena";
 export const MAX_TITLE = 60;
-export const HOME_TITLE = `${SITE}: learn Rust from zero to job-ready`;
+export const HOME_TITLE = `${SITE}: learn Rust from first program to real projects`;
 
 /** Length as a reader counts it (code points, so "·" or "’" counts once). */
 export const titleLength = (s) => [...s].length;

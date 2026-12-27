@@ -188,10 +188,13 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
               <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer">
                 Create a GitHub token<span className="visually-hidden"> (opens in a new tab)</span>
               </a>{" "}
-              with only the <b>gist</b> box ticked. Pick an expiry you're happy with.
+              with only the <b>gist</b> box ticked, and pick an expiry date.
             </li>
             <li>Paste it below and connect. Do the same on your other devices with the same token.</li>
           </ol>
+          <p className="small" id="gist-shared">
+            Don't turn on sync on a shared or public computer: the token stays in its browser until you disconnect.
+          </p>
           <form
             className="actions"
             onSubmit={async (e) => {
@@ -204,7 +207,7 @@ export default function SyncPanel({ onFile, onMessage }: { onFile: () => void; o
               await gist("save");
             }}
           >
-            <input className="answer-input" type="password" autoComplete="off" placeholder="ghp_..." aria-label="GitHub token with the gist permission" value={token} onChange={(e) => setToken(e.target.value)} />
+            <input className="answer-input" type="password" autoComplete="off" placeholder="ghp_..." aria-label="GitHub token with the gist permission" aria-describedby="gist-shared" value={token} onChange={(e) => setToken(e.target.value)} />
             <button className="btn btn-primary" disabled={!token.trim() || busy}>
               Connect
             </button>

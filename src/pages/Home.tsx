@@ -48,7 +48,7 @@ function ProductShot() {
         <span className="shot-tab">main.rs</span>
         <span className="shot-lang lang-tag lang-rs">Rust 2024</span>
       </div>
-      <pre className="shot-code">
+      <pre tabIndex={0} className="shot-code">
         <code>{highlight(DEMO, "demo")}</code>
       </pre>
       <div className="shot-result">
@@ -123,13 +123,13 @@ export default function Home() {
             </div>
             <ul className="hero-points">
               <li>
-                <Check className="icon" aria-hidden="true" /> Free and open source
+                <Check className="icon" aria-hidden="true" /> Free, with open-source code
               </li>
               <li>
                 <Check className="icon" aria-hidden="true" /> No install, no account
               </li>
               <li>
-                <Check className="icon" aria-hidden="true" /> Beginner to job-ready
+                <Check className="icon" aria-hidden="true" /> From your first program to real projects
               </li>
             </ul>
             {t.done === 0 && s.placed.length === 0 && (
@@ -257,7 +257,7 @@ export default function Home() {
           </div>
           <div className="features">
             <Feature span="wide" to="/learn" icon={<BookOpen className="icon" />} title={`${modules.length} modules, zero to professional`}>
-              Following the Rust roadmap: the basics, then ownership and borrowing, structs and enums, error handling, traits, generics and lifetimes, iterators and
+              The basics, then ownership and borrowing, structs and enums, error handling, traits, generics and lifetimes, iterators and
               closures, smart pointers, concurrency and async, macros and unsafe, then workplace Rust (serde, anyhow and thiserror, CLIs, web services, testing) and
               algorithms for interviews.
             </Feature>
@@ -268,8 +268,8 @@ export default function Home() {
             <Feature to="/projects" icon={<Hammer className="icon" />} title={`${counts.projects} guided projects`}>
               Build real programs milestone by milestone: a todo CLI, a bank ledger, a tokenizer and interpreter, a JSON-backed inventory, a log analyzer and more.
             </Feature>
-            <Feature to="/roadmap" icon={<MapIcon className="icon" />} title="The Rust roadmap">
-              Every topic of the community Rust roadmap, from syntax to async and the ecosystem, mapped to the lessons and projects that teach it.
+            <Feature to="/roadmap" icon={<MapIcon className="icon" />} title="The whole course on one page">
+              Every module and project of this course, in order, with your progress.
             </Feature>
             <Feature to="/playground" icon={<TerminalSquare className="icon" />} title="Playground">
               Run any Rust program with input and arguments, with serde, tokio, anyhow and more available, and share it as a link.
@@ -331,7 +331,7 @@ export default function Home() {
           <div className="faq">
             <details>
               <summary>Is it really free?</summary>
-              <p>Yes. Every lesson, drill and project, and the whole Pro Track, is free. The site is open source, and the code is on GitHub.</p>
+              <p>Yes. Every lesson, drill and project, and the whole Pro Track, is free. The site's code is open source under the MIT license, on GitHub.</p>
             </details>
             <details>
               <summary>Do I need to install anything?</summary>

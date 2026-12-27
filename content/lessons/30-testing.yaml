@@ -2,7 +2,6 @@ id: testing
 title: Testing
 phase: "Idiomatic Rust"
 summary: "Write tests that actually catch bugs. #[test] and the assert macros, edge cases and planted bugs (mutants), #[should_panic] and tests returning Result, fixing bugs test-first, and how unit, integration and doc tests are organized."
-roadmap: [Testing, "Unit & Integration Testing"]
 steps:
   - title: Your first test
     id: testing-1

@@ -129,7 +129,7 @@ const collection = (route, name, description, items) => ({
 const courseLd = {
   "@context": "https://schema.org",
   "@type": "Course",
-  name: "Learn Rust: from zero to job-ready",
+  name: "Learn Rust: from your first program to real projects",
   description: `A free interactive Rust course with ${moduleCount} modules and ${stepCount} lessons whose exercises are compiled and tested by the real Rust compiler, plus drills, projects and a professional track.`,
   url: SITE + "/",
   isAccessibleForFree: true,
@@ -301,15 +301,15 @@ page("/playground", {
 });
 page("/roadmap", {
   template: "Roadmap",
-  title: `Rust roadmap: what to learn, in order | ${NAME}`,
-  description: "Every topic on the community Rust developer roadmap, from basics to async and the ecosystem, mapped to interactive lessons and projects.",
-  sources: ["content/roadmap.yaml"],
+  title: `Rust roadmap: every module and project | ${NAME}`,
+  description: `The whole RustArena course in order: ${moduleCount} modules, ${content.projects.length} guided projects and the ${content.pro.length} projects of the Pro Track, with your progress.`,
+  sources: ["scripts/roadmap.mjs", LESSONS, PROJECTS, "content/pro.yaml"],
   jsonld: breadcrumbs(["Roadmap", "/roadmap"]),
 });
 page("/about", {
   template: "About",
   title: `About RustArena | ${NAME}`,
-  description: "What RustArena is, how code runs, your data, and credits: the Rust Playground, Ferris the crab (public domain) and the community Rust roadmap.",
+  description: "What RustArena is, how code runs, your data, and credits, such as the Rust Playground and Ferris the crab (public domain).",
   sources: [tsx("About")],
 });
 page("/terms", {
@@ -335,6 +335,12 @@ page("/profile", { title: `Your progress | ${NAME}`, description: "Your saved pr
 // replaces everything in #root, marker included, so tests can tell the two apart.
 const ROOT_DIV = '<div id="root"></div>';
 if (!template.includes(ROOT_DIV)) throw new Error(`dist/index.html has no ${ROOT_DIV} to fill in`);
+/**
+ * Cloudflare, which delivers the site, replaces email addresses in a page's HTML with a link to a
+ * script of its own ("Email Address Obfuscation"), so they don't work without JavaScript. It leaves
+ * alone what is between these comments; each goes around a whole mailto: link.
+ */
+const emailOff = (html) => html.replace(/<a [^>]*href="mailto:[^>]*>[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
 async function render(p) {
   const url = pageUrl(p.route);
   const head = [
@@ -351,7 +357,7 @@ async function render(p) {
     `<meta name="twitter:card" content="summary_large_image" />`,
     ...(p.jsonld ? [].concat(p.jsonld).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`) : []),
   ].join("\n    ");
-  const app = await renderApp(p.route);
+  const app = emailOff(await renderApp(p.route));
   return template
     .replace(/<title>[\s\S]*?<\/title>/, "")
     .replace(/<meta name="description"[^>]*>/, "")

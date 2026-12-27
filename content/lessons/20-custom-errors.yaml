@@ -2,7 +2,6 @@ id: custom-errors
 title: Custom Error Types
 phase: "Errors and abstraction"
 summary: Design error types callers can act on. Error enums, Display messages, the Error trait, Box<dyn Error>, From conversions that let ? do the work, error chains, when to panic, and a first look at the thiserror and anyhow crates.
-roadmap: [Custom Error Types and Traits, Error Handling]
 steps:
   - title: An enum for everything that can go wrong
     id: custom-errors-1

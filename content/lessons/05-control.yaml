@@ -2,7 +2,6 @@ id: control
 title: Control Flow
 phase: "Foundations"
 summary: Make decisions with if and else, and repeat work with loop, while and for. Includes if as an expression, ranges, break and continue, nested loops and loop labels.
-roadmap: [Control Flow and Constructs]
 steps:
   - title: if, else if and else
     id: control-1

@@ -2,7 +2,6 @@ id: errors
 title: Error Handling with Result
 phase: "Errors and abstraction"
 summary: Rust has no exceptions. A failure that can happen in normal use is a value of type Result, and the ? operator passes it up to the caller. Learn when to panic, when to return an error, and the combinators that keep error handling short.
-roadmap: [Error Handling, Option and Result Enumerations, "Propagating Errors and `?` Operator"]
 steps:
   - title: panic! or Result?
     id: errors-1

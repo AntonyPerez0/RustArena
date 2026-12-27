@@ -2,7 +2,6 @@ id: types
 title: Numbers, Booleans and Characters
 phase: "Foundations"
 summary: Rust's basic types up close. Integer sizes and what happens when they overflow, floating-point numbers, converting between types with as, true/false logic, and Unicode characters.
-roadmap: [Integers, Floats, Boolean, Character]
 steps:
   - title: Integer types and literals
     id: types-1

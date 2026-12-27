@@ -12,7 +12,6 @@ import type { Drill, Module, ProProject, Project, RoadmapSection, Step, Topic } 
 export const modules = core.modules as Module[];
 export const placement = core.placement as (Drill & { module: string })[];
 export const nextPage = core.next as { title: string; description: string; body: string };
-export const roadmap = core.roadmap as RoadmapSection[];
 /** Sizes of the parts that load on demand, for pages that only show how much there is. */
 export const counts = core.counts;
 
@@ -27,6 +26,8 @@ export const proById = new Map<string, ProProject>();
 /** Loaded by loadPart("topics"). */
 export const topics: Topic[] = [];
 export const topicBySlug = new Map<string, Topic>();
+/** Loaded by loadPart("roadmap"). */
+export const roadmap: RoadmapSection[] = [];
 
 const parts = {
   drills: () => import("virtual:content/drills").then((m) => void drills.push(...(m.default as Drill[]))),
@@ -45,6 +46,7 @@ const parts = {
       topics.push(...(m.default as Topic[]));
       for (const t of topics) topicBySlug.set(t.slug, t);
     }),
+  roadmap: () => import("virtual:content/roadmap").then((m) => void roadmap.push(...(m.default as RoadmapSection[]))),
 };
 export type Part = keyof typeof parts;
 

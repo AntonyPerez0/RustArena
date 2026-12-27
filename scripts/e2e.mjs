@@ -17,6 +17,7 @@ import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { loadContent } from "./load-content.mjs";
+import { buildRoadmap } from "./roadmap.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
 import { MAX_TITLE, stepTitle, titleLength } from "../src/lib/page-title.js";
@@ -547,6 +548,7 @@ await test("playground: a shared program shows a notice until its code changes",
   await notice().getByText("You opened a shared program. RustArena didn't write or check it, so read it before you run it, and don't type passwords or personal details into it.").waitFor();
   const href = await notice().getByRole("link", { name: "Terms and privacy" }).getAttribute("href");
   if (href !== `${BASE_PATH}terms/`) throw new Error("the notice links to " + href);
+  await notice().getByRole("link", { name: "Report this program" }).waitFor();
   for (const theme of ["dark", "light"]) {
     await pg.emulateMedia({ colorScheme: theme });
     await pg.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
@@ -572,6 +574,33 @@ await test("playground: a shared program shows a notice until its code changes",
   await pg.reload();
   await pg.locator(".cm-content", { hasText: "mine now" }).waitFor();
   if (await notice().count()) throw new Error("the shared program came back after a reload");
+  await ctx.close();
+});
+
+await test("playground: a shared program can be reported by email, with its link when that fits", async () => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const report = async (link) => {
+    const pg = await ctx.newPage();
+    await pg.goto(link);
+    const a = pg.locator(".shared-notice").getByRole("link", { name: "Report this program" });
+    await a.waitFor();
+    return { pg, a, href: await a.getAttribute("href") };
+  };
+  const body = (link) => `What does this program do that it shouldn't?\r\n\r\nWhere did you find the link?\r\n\r\nThe link:\r\n${link}`;
+  const mail = (text) => `mailto:contact@rustarena.app?subject=${encodeURIComponent("Report a shared program on RustArena")}&body=${encodeURIComponent(body(text))}`;
+  const short = shareLink({ code: 'fn main() {\n    println!("a & b = c?");\n}\n' });
+  const { pg, a, href } = await report(short);
+  if (href !== mail(short)) throw new Error("the report link is " + href);
+  // Editing the input keeps the program's own link, and so does the menu's link to this page, which drops it from the address.
+  await pg.getByLabel(/^Input/).fill("other input");
+  await pg.locator("#main-nav").getByRole("link", { name: "Playground" }).click();
+  await pg.waitForFunction(() => !location.hash);
+  if ((await a.getAttribute("href")) !== mail(short)) throw new Error("the report link lost the program's link: " + (await a.getAttribute("href")));
+  // Text that hardly packs, so its link is too long for an email link.
+  const long = shareLink({ code: `// ${Array.from({ length: 80 }, (_, i) => createHash("sha256").update(String(i)).digest("hex")).join("")}\nfn main() {}\n` });
+  if (long.length < 1900) throw new Error("the long link has only " + long.length + " characters");
+  const tooLong = await report(long);
+  if (tooLong.href !== mail("(please paste it here)")) throw new Error("a long program's report link is " + tooLong.href);
   await ctx.close();
 });
 
@@ -654,17 +683,39 @@ await test("mobile layout renders the step page", async () => {
   await page.setViewportSize({ width: 1360, height: 900 });
 });
 
+await test("home page: its text fits on phone screens", async () => {
+  try {
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await go("/");
+      // The top section hides what doesn't fit, so the page's own width wouldn't show it.
+      const cut = await page.evaluate(() => [...document.querySelectorAll(".hero h1, .hero p, .hero li, .hero .btn")].filter((el) => el.getBoundingClientRect().right > innerWidth).map((el) => el.textContent.slice(0, 40)));
+      if (cut.length) throw new Error(`cut off at ${width}px: ${cut.join(" | ")}`);
+    }
+  } finally {
+    await page.setViewportSize({ width: 1360, height: 900 });
+  }
+});
+
 await test("progress persisted in localStorage", async () => {
   const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   if (!s.steps[hello.steps[0].id]?.done) throw new Error("the first step was not saved as done");
 });
 
-await test("roadmap: topics link to lessons and show progress", async () => {
+await test("roadmap: every module and project in the course's order, with links and progress", async () => {
   await go("/roadmap");
   await page.getByRole("heading", { name: "Rust roadmap", level: 1 }).waitFor();
-  const sections = await page.locator(".rm-section").count();
-  if (sections !== content.roadmap.length) throw new Error(`${sections} sections for ${content.roadmap.length} in the roadmap`);
-  await page.locator(".rm-part, .rm-done").first().waitFor();
+  const want = buildRoadmap(content);
+  const sections = await page.locator(".rm-section h2").allTextContents();
+  if (sections.join("|") !== want.map((s) => s.title).join("|")) throw new Error("sections: " + sections.join(", "));
+  const titles = await page.locator(".rm-topic-title").allTextContents();
+  if (titles.join("|") !== want.flatMap((s) => s.items.map((it) => it.title)).join("|")) throw new Error("entries: " + titles.join(", "));
+  const linked = await page.locator(".rm-topic").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  for (const p of content.projects) if (!linked.includes(`${BASE_PATH}projects/${p.id}/`)) throw new Error("no link to the project " + p.id);
+  for (const p of content.pro) if (!linked.includes(`${BASE_PATH}pro/${p.id}/`)) throw new Error("no link to the Pro Track project " + p.id);
+  // The lessons and the project milestone finished above.
+  await page.locator(".rm-item", { hasText: hello.title }).locator(".rm-part, .rm-done").first().waitFor();
+  await page.locator(".rm-item", { hasText: content.projects[0].title }).locator(".rm-part").waitFor();
   await page.locator(".rm-topic").first().click();
   await page.waitForURL(/\/learn\//);
   await shot("roadmap");
@@ -825,7 +876,10 @@ await test("sync: a secret gist saves and merges progress, and the token goes on
     if (!r.url().startsWith("https://api.github.com/") && (r.url() + JSON.stringify(r.headers()) + (r.postData() ?? "")).includes("ghp_test")) leaked.push(r.url());
   });
   await pg.goto(BASE + "profile/");
-  await pg.getByRole("textbox", { name: "GitHub token with the gist permission" }).fill("ghp_test");
+  const token = pg.getByRole("textbox", { name: "GitHub token with the gist permission" });
+  const advice = await token.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby"))?.textContent ?? "");
+  if (!advice.includes("Don't turn on sync on a shared or public computer")) throw new Error("the token field has no advice about shared computers: " + advice);
+  await token.fill("ghp_test");
   await pg.getByRole("button", { name: "Connect" }).click();
   await pg.locator(".toast", { hasText: "Saved to your secret gist." }).waitFor();
   const made = api.find((a) => a.call === "POST /gists");
@@ -838,9 +892,22 @@ await test("certificate: appears when every step is done and its share link open
   const ctx = await browser.newContext({ serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
   const steps = Object.fromEntries(content.modules.flatMap((m) => m.steps.map((s) => [s.id, { done: true, hintsUsed: 0, clean: true, doneAt: Date.UTC(2026, 8, 1) }])));
   await seed(ctx, { steps, settings: { certName: "Ferris Crab" } });
+  // Keeps the text drawn on the share image.
+  await ctx.addInitScript(() => {
+    window.drawn = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      window.drawn.push(text);
+      return fillText.call(this, text, ...rest);
+    };
+  });
   const pg = await ctx.newPage();
   await pg.goto(BASE + "certificate");
   await pg.locator(".cert-name", { hasText: "Ferris Crab" }).waitFor();
+  // The card says what it is, in its text and in its label for screen readers.
+  const made = "Made in the learner's own browser. Not verified, and not an accredited qualification.";
+  await pg.locator(".cert", { hasText: made }).waitFor();
+  if (!(await pg.locator(".cert").getAttribute("aria-label")).endsWith(made)) throw new Error("the certificate's label doesn't say it isn't verified");
   await pg.getByRole("button", { name: "Print or save as PDF" }).waitFor();
   const download = pg.waitForEvent("download");
   await pg.getByRole("button", { name: /Share image/ }).click();
@@ -848,6 +915,8 @@ await test("certificate: appears when every step is done and its share link open
   if (file.suggestedFilename() !== "rustarena-certificate-course.png") throw new Error("share image is " + file.suggestedFilename());
   const size = fs.statSync(await file.path()).size;
   if (size < 10000) throw new Error("share image is only " + size + " bytes");
+  const drawn = (await pg.evaluate(() => window.drawn)).join(" ");
+  if (!drawn.includes(made)) throw new Error("the share image doesn't say it isn't verified: " + drawn);
   await pg.getByRole("button", { name: "Copy link" }).click();
   const url = await pg.evaluate(() => navigator.clipboard.readText());
   if (!url.includes("/certificate/#view=")) throw new Error("bad share link " + url);
@@ -855,6 +924,7 @@ await test("certificate: appears when every step is done and its share link open
   const vp = await viewer.newPage();
   await vp.goto(url);
   await vp.locator(".cert-name", { hasText: "Ferris Crab" }).waitFor();
+  await vp.locator(".cert", { hasText: made }).waitFor();
   await vp.getByText(/can't be independently verified/).waitFor();
   await viewer.close();
   await ctx.close();
@@ -1417,6 +1487,30 @@ await test("pre-rendered: every page links to the terms, and About and the terms
   const text = fs.readFileSync(path.join(DIST, file), "utf8");
   for (const name of ["react", "react-router", "marked", "@codemirror/view", "lucide-react", "@fontsource-variable/inter"]) if (!text.includes(`\n${name} `)) throw new Error(`${file} has no ${name}`);
   if (!/WITHOUT WARRANTY OF ANY KIND/.test(text)) throw new Error(`${file} has no license texts`);
+  // The governing law and when a change counts, which refers to the date at the top.
+  if (!/Last updated: \d{1,2} \w+ \d{4}\./.test(distPage("/terms").replace(/<!-- -->/g, ""))) throw new Error("the terms have no date");
+  for (const said of ["Changes apply from the &quot;Last updated&quot; date at the top, not to anything before it.", "The laws of the State of California, United States, apply to these terms"])
+    if (!distPage("/terms").includes(said)) throw new Error(`the terms don't say "${said}"`);
+});
+
+await test("pre-rendered: every page has the contact address, and Cloudflare is told to leave it alone", async () => {
+  const link = '<a href="mailto:contact@rustarena.app">';
+  for (const [file, html] of everyPage()) {
+    if (!html.slice(html.indexOf('<footer class="footer">')).includes(`${link}Contact</a>`)) throw new Error(`${file} has no Contact link in its footer`);
+    // Outside the <!--email_off--> pairs, and with no pair inside another or cut short, no address is left.
+    const outside = html.replace(/<!--email_off-->((?:(?!<!--\/?email_off-->)[\s\S])*)<!--\/email_off-->/g, (_, inside) => {
+      if (!/^<a [^>]*>[^<]*<\/a>$/.test(inside)) throw new Error(`${file} has something other than a link between the comments: ${inside}`);
+      return "";
+    });
+    if (/contact@|mailto:|email_off/.test(outside)) throw new Error(`${file} has an email address Cloudflare would rewrite`);
+  }
+  for (const [route, times] of [["/terms", 3], ["/about", 1]]) {
+    const shown = distPage(route).split(`${link}contact@rustarena.app</a>`).length - 1;
+    if (shown !== times) throw new Error(`${route} shows the address ${shown} times, expected ${times}`);
+  }
+  if (!distPage("/terms").includes('href="https://github.com/AntonyPerez0/RustArena/security/advisories/new"')) throw new Error("the terms don't link to private security reports");
+  for (const said of ["Emails are deleted within 12 months after the matter is closed", "You can ask to see or delete your emails at any time."])
+    if (!distPage("/terms").includes(said)) throw new Error(`the terms don't say "${said}"`);
 });
 
 await test("security policy: every page has it, and it allows exactly the page's own inline script", async () => {

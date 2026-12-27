@@ -2,7 +2,6 @@ id: hello
 title: Hello, Rust
 phase: "Foundations"
 summary: Your first programs. What fn main is, how println! prints text, and how to read the compiler's (very helpful) error messages.
-roadmap: [Introduction, Environment setup]
 steps:
   - title: Your first program
     id: hello-1

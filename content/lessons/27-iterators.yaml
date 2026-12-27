@@ -2,7 +2,6 @@ id: iterators
 title: Iterators
 phase: "Idiomatic Rust"
 summary: How professional Rust processes data. The Iterator trait and next, adapters like map, filter, zip and windows, consumers like sum, fold and collect, laziness, collecting into Result, and writing your own iterator.
-roadmap: [Iterators, Closures and Iterators]
 steps:
   - title: What an iterator is
     id: iterators-1

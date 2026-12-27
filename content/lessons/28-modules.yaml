@@ -2,7 +2,6 @@ id: modules
 title: Modules, Crates and Cargo
 phase: "Idiomatic Rust"
 summary: Organizing code that grows. mod blocks, privacy with pub, paths and use, re-exports, struct field privacy, splitting a crate into files, and Cargo packages with dependencies, semver, features, workspaces and publishing.
-roadmap: [Modules & Crates, Code Organization & Namespacing, "Dependency Management (Cargo.toml)", Publishing on crates.io]
 steps:
   - title: Modules and privacy
     id: modules-1

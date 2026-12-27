@@ -2,7 +2,6 @@ id: patterns
 title: Patterns and matching
 phase: "Structuring data"
 summary: "Patterns check the shape of a value and take it apart in one move: literals, ranges, alternatives, guards, @ bindings, destructuring structs, tuples, nested enums and slices, while let, and where each kind of pattern is allowed."
-roadmap: [Pattern Matching, Destructuring]
 steps:
   - title: Literals, ranges and |
     id: patterns-1

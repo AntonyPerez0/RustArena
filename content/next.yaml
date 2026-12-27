@@ -37,6 +37,9 @@ body: |
   - **Embedded**: blink an LED on a microcontroller with **[The Embedded Rust Book](https://docs.rust-embedded.org/book/)**.
   - **Games**: **[Bevy](https://bevyengine.org/)** or **[macroquad](https://macroquad.rs/)**.
   - **Desktop apps**: **[Tauri](https://tauri.app/)** or **[egui](https://github.com/emilk/egui)**.
+  - **Terminal apps**: go from the command-line module to full-screen interfaces with **[Ratatui](https://ratatui.rs/)**.
+  - **Parsers**: the calculator project parses by hand. **[winnow](https://docs.rs/winnow/latest/winnow/)** builds bigger parsers from small functions.
+  - **Rust with other languages**: the unsafe module calls a C function. **[PyO3](https://pyo3.rs/)** makes Python modules in Rust, and **[CXX](https://cxx.rs/)** connects Rust and C++.
 
   ## Contribute to open source
 

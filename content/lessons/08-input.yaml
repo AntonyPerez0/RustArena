@@ -2,7 +2,6 @@ id: input
 title: Reading Input
 phase: "Foundations"
 summary: Make programs react to data. Read lines from standard input, turn text into numbers with parse, process input line by line or all at once, split lines into values, and handle bad input without crashing.
-roadmap: [Language Basics]
 steps:
   - title: Reading a line with read_line
     id: input-1
