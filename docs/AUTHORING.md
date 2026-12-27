@@ -17,8 +17,8 @@ Fix every `ERROR`. Look at the `warn:` lines too (missing hints, missing `why`).
 ## Who we're writing for
 
 Someone who has never programmed, all the way to someone who'll use Rust at work. The course
-follows [roadmap.sh/rust](https://roadmap.sh/rust) and ends with workplace skills (serde, error
-handling with anyhow/thiserror, async with Tokio, testing, CLIs, web services, code review).
+starts from the first `println!` and ends with workplace skills (serde, error handling with
+anyhow/thiserror, async with Tokio, testing, CLIs, web services, code review).
 
 Style, learned from the C/C++ Arena lessons this site is modeled on:
 
@@ -42,8 +42,7 @@ Style, learned from the C/C++ Arena lessons this site is modeled on:
 id: ownership                 # module id: lowercase, used in URLs and drill files
 title: Ownership
 phase: "Ownership"            # the curriculum section (see the outline)
-summary: One or two sentences shown on the curriculum page.
-roadmap: [Ownership Rules & Memory Safety, "Deep Dive: Stack vs Heap"]   # roadmap.sh topics covered
+summary: One or two sentences shown on the curriculum and roadmap pages.
 steps:
   - title: Who owns this String?      # quote titles containing ':' or starting with a symbol
     id: ownership-1                   # explicit, unique, never reused: progress is saved by id

@@ -2,7 +2,6 @@ id: serde
 title: JSON and Serialization with serde
 phase: "Rust at work"
 summary: Turn your structs and enums into JSON and back with serde and serde_json, shape the JSON with attributes, work with dynamic JSON, and handle bad input the way production code does.
-roadmap: [Serialization/Deserialization, Serde, toml-rs]
 steps:
   - title: From structs to JSON
     id: serde-1

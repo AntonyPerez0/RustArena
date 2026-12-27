@@ -2,7 +2,6 @@ id: vectors
 title: Vectors
 phase: "Structuring data"
 summary: "Vec<T>, the growable list you'll use more than any other collection: adding and removing, safe access with get, the three ways to loop, sorting, deduplicating, searching, and vectors of your own structs."
-roadmap: [Vectors, "Collections: Vec"]
 steps:
   - title: Creating and growing a Vec
     id: vectors-1

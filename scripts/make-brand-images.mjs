@@ -47,7 +47,7 @@ const og = `<!doctype html><html><head><meta charset="utf-8"><style>
   <div class="left">
     <div class="brand">${MARK}<span>RustArena</span></div>
     <h1>Learn Rust by <span>writing real code</span>.</h1>
-    <p>From your first println! to job-ready Rust. Lessons checked by the real compiler, drills, projects and a Pro Track.</p>
+    <p>From your first program to real projects. Lessons checked by the real compiler, drills and a Pro Track.</p>
   </div>
   <div class="card"><div class="bar"><i></i><i></i><i></i></div>
 <pre><span class="k">fn</span> <span class="f">main</span>() {

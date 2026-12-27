@@ -2,7 +2,6 @@ id: strings-intro
 title: Working with Text
 phase: "Foundations"
 summary: A first look at Rust's two string types, String and &str, and the everyday tools for text. Build strings, join them, measure them, change case, search, replace, trim and compare.
-roadmap: [String]
 steps:
   - title: "Two kinds of string: &str and String"
     id: strings-intro-1

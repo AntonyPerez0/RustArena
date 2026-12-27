@@ -2,7 +2,6 @@ id: collections-more
 title: Stacks, Queues, Heaps and Ordered Maps
 phase: "Algorithms and data structures"
 summary: The rest of std::collections. Stacks with Vec, queues with VecDeque, priority queues with BinaryHeap, range queries with BTreeMap, why LinkedList is rare, and how to pick the right collection for a job.
-roadmap: [Stack, Queue, VecDeque, BinaryHeap, BTreeMap, BTreeSet, LinkedList]
 steps:
   - title: Stacks with Vec
     id: collections-more-1

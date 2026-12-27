@@ -30,7 +30,7 @@ const routes = [
   { path: "/playground", page: lazyPage(() => import("./pages/Playground")) },
   { path: "/topics", page: lazyPage(() => import("./pages/Topics").then((m) => ({ default: m.TopicIndex })), () => need("topics")) },
   { path: "/topics/:slug", page: lazyPage(() => import("./pages/Topics").then((m) => ({ default: m.TopicPage })), () => need("topics")) },
-  { path: "/roadmap", page: lazyPage(() => import("./pages/Roadmap"), () => need("pro")) },
+  { path: "/roadmap", page: lazyPage(() => import("./pages/Roadmap"), () => need("roadmap")) },
   { path: "/settings", page: lazyPage(() => import("./pages/Settings")) },
   { path: "/about", page: lazyPage(() => import("./pages/About")) },
   { path: "/terms", page: lazyPage(() => import("./pages/Terms")) },
@@ -111,7 +111,7 @@ function Footer() {
                 Rust<b>Arena</b>
               </span>
             </Link>
-            <p>Learn Rust from your first line of code to job-ready, with every exercise checked by the real Rust compiler.</p>
+            <p>Learn Rust from your first program to real projects, with every exercise checked by the real Rust compiler.</p>
           </div>
           <FooterCol title="Learn">
             <li><Link to="/roadmap">Roadmap</Link></li>

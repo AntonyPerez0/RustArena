@@ -2,13 +2,15 @@
 // page downloads (and parses) the whole course. See src/content/index.ts for the loading side.
 //
 //   virtual:content            what every page needs: the course outline (modules with each
-//                              step's id, title and address), roadmap, placement quiz, the
+//                              step's id, title and address), placement quiz, the
 //                              "next" page and a few counts
 //   virtual:content/steps      one loader per module, for...
 //   virtual:content/steps/<id> ...the rest of that module's steps (text, exercise, tests)
 //   virtual:content/<part>     drills, projects, pro, topics: each in full
+//   virtual:content/roadmap    the roadmap page's list, made from the course (scripts/roadmap.mjs)
 import fs from "node:fs";
 import path from "node:path";
+import { buildRoadmap } from "./roadmap.mjs";
 
 const PREFIX = "virtual:content";
 const PARTS = ["drills", "projects", "pro", "topics"];
@@ -36,7 +38,6 @@ export function contentChunks(root) {
       }
       return json({
         modules: c.modules.map((m) => ({ ...m, steps: m.steps.map((s) => Object.fromEntries(OUTLINE_STEP.filter((k) => k in s).map((k) => [k, s[k]]))) })),
-        roadmap: c.roadmap ?? [],
         placement: c.placement ?? [],
         next: c.next,
         counts: {
@@ -60,6 +61,7 @@ export function contentChunks(root) {
       if (!m) return null;
       return json(m.steps.map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !OUTLINE_STEP.includes(k)))));
     }
+    if (id === PREFIX + "/roadmap") return json(buildRoadmap(c));
     const part = id.slice(PREFIX.length + 1);
     if (PARTS.includes(part)) return json(c[part] ?? []);
     return null;

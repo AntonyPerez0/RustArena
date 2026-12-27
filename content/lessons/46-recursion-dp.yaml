@@ -2,7 +2,6 @@ id: recursion-dp
 title: Recursion and Dynamic Programming
 phase: "Algorithms and data structures"
 summary: "Functions that call themselves, backtracking through choices, and dynamic programming (memoization with HashMap and bottom-up tables) for the classic problems: coin change, longest common subsequence, edit distance, grid paths and knapsack."
-roadmap: [Recursion, Dynamic Programming, Backtracking]
 steps:
   - title: "Recursion: a function that calls itself"
     id: recursion-dp-1

@@ -37,14 +37,14 @@ export default function About() {
         <li>
           <b>Rust</b> and the Rust logo are trademarks of the <A href="https://rustfoundation.org/">Rust Foundation</A>. RustArena is an independent learning site; it is not
           affiliated with or endorsed by the Rust Foundation or the Rust Project. We refer to Rust by name to say what this site teaches, and we don't use the Rust logo: the crab in our
-          logo is our own drawing. See the <A href="https://www.rust-lang.org/policies/media-guide">Rust media guide and trademark policy</A>.
+          logo is our own drawing. See the <A href="https://rustfoundation.org/policy/rust-trademark-policy/">Rust Foundation's trademark policy</A>.
         </li>
         <li>
           <b>Ferris the crab</b>, the Rust community's unofficial mascot, was created by Karen Rustad Tölva and dedicated to the public domain (CC0). The Ferris artwork comes from{" "}
           <A href="https://rustacean.net/">rustacean.net</A>.
         </li>
         <li>
-          The order of the curriculum follows the community <A href="https://roadmap.sh/rust">Rust developer roadmap</A> on roadmap.sh. RustArena isn't affiliated with roadmap.sh.
+          The course was first planned with the help of the community Rust roadmap at <A href="https://roadmap.sh/rust">roadmap.sh/rust</A>. RustArena isn't affiliated with it.
         </li>
         <li>
           Code runs on the <A href="https://github.com/rust-lang/rust-playground">Rust Playground</A>. Error explanations link to the official{" "}

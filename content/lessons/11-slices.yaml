@@ -2,7 +2,6 @@ id: slices
 title: Slices
 phase: "Ownership"
 summary: Borrow part of a string, array or vector without copying it. String slices (&str), array and vector slices (&[T] and &mut [T]), and why &str and &[T] are the parameter types experienced Rust programmers reach for.
-roadmap: [Borrowing, References and Slices]
 steps:
   - title: String slices
     id: slices-1

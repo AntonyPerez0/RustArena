@@ -2,7 +2,6 @@ id: methods
 title: Methods
 phase: "Structuring data"
 summary: Attach behavior to your own types with impl blocks. Write methods that read (&self), change (&mut self) or consume (self) a value, constructors like new, getters that protect your rules, and chains of method calls.
-roadmap: [Impl Blocks, Functions and Method Syntax]
 steps:
   - title: impl blocks and your first method
     id: methods-1

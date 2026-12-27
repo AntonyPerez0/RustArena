@@ -2,7 +2,6 @@ id: strings
 title: Strings in depth
 phase: "Structuring data"
 summary: "How Rust text really works: UTF-8 bytes versus chars, why s[0] doesn't compile, slicing safely, splitting and parsing lines, trimming and searching, building strings efficiently, and formatting aligned tables with Display and Debug."
-roadmap: [Strings, String Manipulation, Formatting]
 steps:
   - title: "UTF-8: bytes, chars and why s[0] fails"
     id: strings-1

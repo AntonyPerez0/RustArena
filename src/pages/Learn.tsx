@@ -16,7 +16,7 @@ export default function Learn() {
     <div className="learn">
       <div className="page-head">
         <h1>Curriculum</h1>
-        <p className="muted">From your first <code>println!</code> to the Rust you'd write at work: ownership and borrowing, traits and generics, error handling, iterators, concurrency and async, testing, serde, CLIs and web services. It follows the <Link to="/roadmap">Rust roadmap</Link>; every exercise is compiled and tested by the real Rust compiler.</p>
+        <p className="muted">From your first <code>println!</code> to the Rust you'd write at work: ownership and borrowing, traits and generics, error handling, iterators, concurrency and async, testing, serde, CLIs and web services. The <Link to="/roadmap">roadmap</Link> shows it on one page with the projects. Every exercise is compiled and tested by the real Rust compiler.</p>
         <p className="small">
           Already know some of this? <Link to="/placement">Take the placement quiz</Link> to find your starting point.
         </p>

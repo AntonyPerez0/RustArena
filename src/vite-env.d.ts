@@ -5,7 +5,6 @@ declare module "virtual:content" {
   // Typed in src/content/index.ts (an ambient module can't import the app's types).
   const core: {
     modules: unknown[];
-    roadmap: unknown[];
     placement: unknown[];
     next: unknown;
     counts: {

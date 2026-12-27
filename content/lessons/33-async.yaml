@@ -2,7 +2,6 @@ id: async
 title: Async Rust with Tokio
 phase: "Concurrency and async"
 summary: Handle thousands of waiting tasks on a few threads. Futures and .await, the Tokio runtime, running futures concurrently with join!, spawning tasks, async channels, racing futures with select! and timeouts, and when to choose async over threads.
-roadmap: ["Futures & Async/Await Paradigm", "tokio"]
 steps:
   - title: "Futures, async fn and .await"
     id: async-1

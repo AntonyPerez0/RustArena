@@ -2,7 +2,6 @@ id: capstone
 title: "Capstone: Real Tickets"
 phase: "Capstone"
 summary: Six workplace tickets that combine everything in the course. Parse logs with FromStr and an error enum, build a traffic report, validate orders with thiserror, check a deploy config with serde, model an order workflow as a state machine, and refactor code for review.
-roadmap: [Error Handling, Serde, Traits, Iterators, Testing, Code Review]
 steps:
   - title: "LOG-101: parse the access log"
     id: capstone-1

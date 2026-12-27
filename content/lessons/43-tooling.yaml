@@ -2,7 +2,6 @@ id: tooling
 title: Debugging, Docs and Tooling
 phase: "Rust at work"
 summary: The tools around the code. Debug with dbg! and eprintln!, read panics and backtraces, use a debugger and logging, document with rustdoc, satisfy clippy and rustfmt, and wire it all into CI.
-roadmap: [Debugging, rust-gdb, rust-lldb, "Documenting with rustdoc"]
 steps:
   - title: "dbg! and eprintln!: print debugging done right"
     id: tooling-1

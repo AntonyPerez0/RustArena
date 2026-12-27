@@ -2,7 +2,6 @@ id: web
 title: Web Services and JSON APIs
 phase: "Rust at work"
 summary: How HTTP APIs work and how to build one in Rust. Requests and responses, routing, JSON with serde, errors as status codes, shared state, and testing handlers, then the same API in axum.
-roadmap: [Web Development, Axum, Networking]
 steps:
   - title: HTTP in one page
     id: web-1

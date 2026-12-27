@@ -2,7 +2,6 @@ id: variables
 title: Variables and Mutability
 phase: "Foundations"
 summary: Give values names with let. Why Rust variables can't change unless you say mut, how shadowing works, what types and constants are, and how Rust teams name things.
-roadmap: ["Variables, DataTypes and Constants"]
 steps:
   - title: Storing values with let
     id: variables-1

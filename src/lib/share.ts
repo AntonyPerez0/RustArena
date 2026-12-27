@@ -1,6 +1,7 @@
 // Share cards: a 1200x630 image (the size social sites use for previews) drawn
 // on a canvas, shared with the phone's share sheet or downloaded.
-export type Card = { kicker: string; title: string; lines: string[]; file: string };
+/** `note`: small print above the last line, for a card whose title fits on one line. */
+export type Card = { kicker: string; title: string; lines: string[]; note?: string; file: string };
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
   const words = text.split(" ");
@@ -79,9 +80,14 @@ export async function drawCard(card: Card): Promise<Blob> {
   ctx.fillStyle = "#e2d6cd";
   ctx.font = `500 32px ${font}`;
   card.lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, 80, 320 + titleLines.length * 78 + 20 + i * 46));
+  if (card.note) {
+    // Large enough to read when the image is shown on a phone.
+    ctx.font = `500 30px ${font}`;
+    wrap(ctx, card.note, 760).slice(0, 2).forEach((l, i) => ctx.fillText(l, 80, 484 + i * 38));
+  }
   ctx.fillStyle = "#b3a296";
   ctx.font = `600 30px ${font}`;
-  ctx.fillText("RustArena  ·  learn Rust from zero to job-ready", 80, 580);
+  ctx.fillText("RustArena  ·  learn Rust from your first program to real projects", 80, 580);
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't draw the card"))), "image/png"));
 }
 

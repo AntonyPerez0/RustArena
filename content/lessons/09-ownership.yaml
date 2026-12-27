@@ -2,7 +2,6 @@ id: ownership
 title: Ownership
 phase: "Ownership"
 summary: Where your data lives (stack and heap), who is responsible for freeing it, and why assigning a String moves it. The rules that make Rust memory-safe without a garbage collector.
-roadmap: [Ownership Rules & Memory Safety, "Deep Dive: Stack vs Heap"]
 steps:
   - title: "Stack and heap: where values live"
     id: ownership-1

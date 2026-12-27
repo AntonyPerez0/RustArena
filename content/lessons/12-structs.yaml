@@ -2,7 +2,6 @@ id: structs
 title: Structs
 phase: "Structuring data"
 summary: "Build your own types by grouping related values under one name. Define structs, create and change them, pass them to functions, use tuple structs as newtypes, and print them with #[derive(Debug)]."
-roadmap: [Structs]
 steps:
   - title: Grouping data with a struct
     id: structs-1

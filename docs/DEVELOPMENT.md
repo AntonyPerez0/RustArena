@@ -20,7 +20,7 @@ npm run runner     # optional: run code on this machine instead of the Playgroun
 | `npm run content` | Builds `src/generated/content.json` from `content/**/*.yaml`, compiling and running everything with your Rust toolchain. `node scripts/build-content.mjs --only <path part>` checks a few files without writing anything. |
 | `npm run runner` | A local stand-in for the Rust Playground on `127.0.0.1:8787`. It has no sandbox. It answers only `https://rustarena.app` and the dev and preview servers on this computer; set `ALLOW_ORIGIN` (another copy of the site) or `ALLOW_HOST` (another name for this server) to add more, as comma-separated lists |
 | `npm run build` | Type-checks and builds `dist/` (and the server build in `dist-ssr/`), packs the Pro Track starter, pre-renders every page, and writes the npm packages' license texts |
-| `npm run test:unit` | Runs `scripts/**/*.test.mjs` with Node's test runner: who the local runner answers, the limits on shared links and how compiler messages are quoted |
+| `npm run test:unit` | Runs `scripts/**/*.test.mjs` with Node's test runner: who the local runner answers, the limits on shared links, how compiler messages are quoted and that the roadmap has the whole course |
 | `npm run test:e2e` | Serves `dist/` and drives the real UI in headless Chromium (code runs on the local runner), including axe accessibility scans (WCAG 2.2 AA) of every page type in both themes, phone widths, offline use and SEO checks |
 | `npm run check:pro` | Checks every Pro Track grader: the starter must fail and the reference solution must pass |
 

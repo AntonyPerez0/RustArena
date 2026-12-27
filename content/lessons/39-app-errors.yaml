@@ -2,7 +2,6 @@ id: app-errors
 title: Error Handling at Work with thiserror and anyhow
 phase: "Rust at work"
 summary: The two crates nearly every Rust team uses for errors. thiserror for precise library errors, anyhow for applications, context that explains what went wrong, and a main that reports failures properly.
-roadmap: [Error Handling, Custom Error Types and Traits, "Propagating Errors and `?` Operator"]
 steps:
   - title: Library errors with thiserror
     id: app-errors-1

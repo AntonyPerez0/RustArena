@@ -1,7 +1,7 @@
 {
   "name": "RustArena",
   "short_name": "RustArena",
-  "description": "Learn Rust from zero to job-ready: lessons checked by the real Rust compiler, drills, projects and a professional track.",
+  "description": "Learn Rust from your first program to real projects: lessons checked by the real Rust compiler, drills and a professional track.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
