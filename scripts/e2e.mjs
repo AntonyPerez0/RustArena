@@ -683,6 +683,20 @@ await test("mobile layout renders the step page", async () => {
   await page.setViewportSize({ width: 1360, height: 900 });
 });
 
+await test("home page: its text fits on phone screens", async () => {
+  try {
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await go("/");
+      // The top section hides what doesn't fit, so the page's own width wouldn't show it.
+      const cut = await page.evaluate(() => [...document.querySelectorAll(".hero h1, .hero p, .hero li, .hero .btn")].filter((el) => el.getBoundingClientRect().right > innerWidth).map((el) => el.textContent.slice(0, 40)));
+      if (cut.length) throw new Error(`cut off at ${width}px: ${cut.join(" | ")}`);
+    }
+  } finally {
+    await page.setViewportSize({ width: 1360, height: 900 });
+  }
+});
+
 await test("progress persisted in localStorage", async () => {
   const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   if (!s.steps[hello.steps[0].id]?.done) throw new Error("the first step was not saved as done");

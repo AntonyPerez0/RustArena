@@ -935,7 +935,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
 .cta-compiler { display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap; max-width: 640px; }
 
 @media (max-width: 1100px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 3rem; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
   .shot { transform: none; }
   .facts-grid { grid-template-columns: repeat(3, 1fr); }
   .fact:nth-child(4) { border-left: 0; }
@@ -949,7 +949,7 @@ select, input[type="text"], input[type="url"], input[type="password"], input[typ
   .hero { padding: 3rem 0 3.5rem; }
   .hero h1 { font-size: clamp(2.3rem, 10.5vw, 3rem); }
   .hero-lead { font-size: 1.05rem; }
-  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-actions .btn { flex: 1 1 100%; white-space: normal; }
   .how { grid-template-columns: 1fr; }
   .features { grid-template-columns: 1fr; }
   .feature-wide, .feature-wide-md { grid-column: auto; }
