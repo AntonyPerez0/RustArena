@@ -191,7 +191,7 @@ export default function Deathmatch() {
       </p>
       <div className="dm-grid">
         <div className="dm-main">
-          {phase === "playing" && drill && <Rep key={drill.id + ":" + reps} drill={drill} onAnswer={answer} />}
+          {phase === "playing" && drill && <Rep key={drill.id + ":" + reps} drill={drill} onAnswer={answer} onPause={(ms) => (repStart.current += ms)} />}
           {phase === "review" && lastWrong && (
             <Death drill={lastWrong.drill} given={lastWrong.given} title="Hit! Life lost" sub={`${hp} ${hp === 1 ? "life" : "lives"} left`}>
               <button className="btn btn-primary" onClick={continueAfterReview} autoFocus>

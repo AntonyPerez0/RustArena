@@ -12,9 +12,10 @@ export default function Terms() {
     <article className="narrow about md">
       <h1>Terms and privacy</h1>
       <p className="lead">The rules for using RustArena, and what happens to your data.</p>
-      <p className="muted">Last updated: 26 December 2026.</p>
+      <p className="muted">Last updated: 27 December 2026.</p>
       <p>
-        RustArena is a free learning site run by one person, Antony Perez. By using it you agree to these terms. If you don't agree with them, please don't use the site.
+        RustArena is a free learning site run by one person, Antony Perez. By using it you agree to these terms. Before your first run of code here, the site also asks you to accept them. If you
+        don't agree with them, please don't use the site.
       </p>
 
       <h2 id="rules">Use it lawfully</h2>
@@ -80,8 +81,8 @@ export default function Terms() {
       <h2 id="privacy">Privacy</h2>
       <p>No account, no ads, no analytics.</p>
       <p>
-        <b>In your browser.</b> Your progress, settings and code are saved in this browser's storage, along with a copy of the site's pages so they work offline. Your progress leaves the
-        browser only when you share, export or sync it. Clearing the browser's data for this site deletes all of it.
+        <b>In your browser.</b> Your progress, settings and code are saved in this browser's storage, along with whether you accepted the terms, and when, and a copy of the site's pages
+        so they work offline. Your progress leaves the browser only when you share, export or sync it. Clearing the browser's data for this site deletes all of it.
       </p>
       <p>
         <b>When you run code.</b> Check and Run send your code, its input and the exercise's tests to the runner. The Rust Playground is run by the Rust project, not by RustArena, and it

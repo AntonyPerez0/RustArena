@@ -11,9 +11,17 @@ import Markdown, { InlineMd } from "../components/Markdown";
 import SymbolBar from "../components/SymbolBar";
 import ReportLink from "../components/ReportLink";
 import { grade, type GradeResult } from "../grader/grade";
+import { askToAgree } from "../lib/agreement";
+import { isCancelled } from "../runner/client";
 
 // ------------------------------------------------------------------ one rep
-export function Rep({ drill, onAnswer }: { drill: Drill; onAnswer: (given: string, ok: boolean) => void }) {
+type RepProps = {
+  drill: Drill;
+  onAnswer: (given: string, ok: boolean) => void;
+  /** Time spent on the question about the terms, which isn't time spent on the rep. */
+  onPause?: (ms: number) => void;
+};
+export function Rep({ drill, onAnswer, onPause }: RepProps) {
   const box = useRef<HTMLDivElement>(null);
   const typed = drill.type === "predict" || drill.type === "fill" || drill.type === "boss";
   return (
@@ -31,7 +39,7 @@ export function Rep({ drill, onAnswer }: { drill: Drill; onAnswer: (given: strin
       {drill.type === "fill" && <FillRep drill={drill} onAnswer={onAnswer} />}
       {drill.type === "bug" && <BugRep drill={drill} onAnswer={onAnswer} />}
       {drill.type === "compiles" && <CompilesRep drill={drill} onAnswer={onAnswer} />}
-      {drill.type === "boss" && <BossRep drill={drill} onAnswer={onAnswer} />}
+      {drill.type === "boss" && <BossRep drill={drill} onAnswer={onAnswer} onPause={onPause} />}
       {drill.type === "choice" && <ChoiceRep drill={drill} onAnswer={onAnswer} />}
       {typed && <SymbolBar container={box} />}
     </div>
@@ -196,7 +204,7 @@ function CompilesRep({ drill, onAnswer }: { drill: Drill; onAnswer: (g: string, 
   );
 }
 
-function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: (g: string, ok: boolean) => void }) {
+function BossRep({ drill, onAnswer, onPause }: RepProps) {
   const ex = drill.exercise!;
   const [code, setCode] = useState(ex.seed);
   const [busy, setBusy] = useState(false);
@@ -206,9 +214,14 @@ function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: (g: string, ok: 
   const fire = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
     try {
+      const asked = performance.now();
+      const agreed = await askToAgree();
+      onPause?.(performance.now() - asked);
+      if (!agreed) return;
+      setBusy(true);
       const r = await grade(ex, code);
+      if (isCancelled(r)) return;
       setResult(r);
       if (r.status === "pass") onAnswer("pass", true);
       else if (r.status !== "internal-error") {

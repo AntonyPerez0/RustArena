@@ -20,6 +20,7 @@ import { loadContent } from "./load-content.mjs";
 import { buildRoadmap } from "./roadmap.mjs";
 import { parseTemplate } from "../src/grader/assemble.js";
 import { withSlash } from "../src/lib/trailing-slash.js";
+import { AGREEMENT_KEY, TERMS_VERSION } from "../src/lib/agreement.ts";
 import { MAX_TITLE, stepTitle, titleLength } from "../src/lib/page-title.js";
 import { renderSources } from "./render-sources.mjs";
 
@@ -91,8 +92,10 @@ const SEED = Number(process.env.E2E_SEED ?? 1);
 const newContext = browser.newContext.bind(browser);
 /** What the pages' Content-Security-Policy blocked, in every page of the run: nothing the site does should appear here. */
 const cspReports = [];
-browser.newContext = async (opts) => {
+/** `agreed: false` is a visitor who hasn't accepted the terms yet, so the first run of code asks. Everyone else has. */
+browser.newContext = async ({ agreed = true, ...opts } = {}) => {
   const ctx = await newContext(opts);
+  if (agreed) await saveAgreement(ctx, { version: TERMS_VERSION, date: "2026-12-27T00:00:00.000Z" });
   ctx.on("console", (m) => /Content Security Policy/i.test(m.text()) && cspReports.push(`${m.page()?.url()}: ${m.text()}`));
   await ctx.addInitScript((seed) => {
     let a = seed >>> 0;
@@ -127,6 +130,19 @@ browser.newContext = async (opts) => {
 /** Waits until the app has replaced the pre-rendered page (its <template data-prerendered> marker is gone). */
 async function appStarted(pg) {
   await pg.waitForFunction(() => !document.querySelector("#root > template[data-prerendered]"), null, { timeout: 20000 }).catch(() => {});
+}
+/** Seed an answer to the question about the terms, unless the context has one. */
+async function saveAgreement(ctx, answer) {
+  await ctx.addInitScript(
+    ([k, a]) => {
+      try {
+        if (!localStorage.getItem(k)) localStorage.setItem(k, a);
+      } catch {
+        /* about:blank has no storage */
+      }
+    },
+    [AGREEMENT_KEY, typeof answer === "string" ? answer : JSON.stringify(answer)],
+  );
 }
 /** Seed saved progress once, the first time a page in this context loads. */
 async function seed(ctx, state) {

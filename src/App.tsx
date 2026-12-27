@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes, matchRoutes, useLocation, useNavigate as 
 import { NavLink, Link, withSlash } from "./lib/router";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
+import AgreementDialog from "./components/AgreementDialog";
 import { ArenaFamily, ArenaMenuLinks, ArenaSwitcher } from "./components/Arenas";
 import { BrandMark } from "./components/Brand";
 import RunnerBadge from "./components/RunnerBadge";
@@ -267,6 +268,7 @@ export function Site() {
         </Suspense>
       </Main>
       <Footer />
+      <AgreementDialog />
     </>
   );
 }

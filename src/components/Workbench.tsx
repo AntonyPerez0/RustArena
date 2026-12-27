@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Lightbulb, Play } from "lucide-react";
 import type { Exercise } from "../content/types";
-import { grade, runOnly, type GradeResult } from "../grader/grade";
+import { grade, runOnly, type FreeRun, type GradeResult } from "../grader/grade";
 import { fillTemplate, parseTemplate } from "../grader/assemble.js";
 import CodeEditor from "./CodeEditor";
 import FillCode from "./FillCode";
@@ -10,7 +10,9 @@ import Markdown from "./Markdown";
 import { CodeView } from "./highlight";
 import SymbolBar from "./SymbolBar";
 import ReportLink from "./ReportLink";
+import { askToAgree } from "../lib/agreement";
 import type { ReportInfo } from "../lib/site";
+import { isCancelled } from "../runner/client";
 
 type Props = {
   ex: Exercise;
@@ -47,7 +49,7 @@ export default function Workbench({ ex, initialCode, initialBlanks, hintsUsed, o
   const [showSolution, setShowSolution] = useState(false);
   const [sawSolution, setSawSolution] = useState(false);
   const [stdin, setStdin] = useState(ex.tests[0]?.stdin ?? "");
-  const [freeRun, setFreeRun] = useState<Awaited<ReturnType<typeof runOnly>> | null>(null);
+  const [freeRun, setFreeRun] = useState<FreeRun | null>(null);
   const [showConsole, setShowConsole] = useState(false);
   const busyRef = useRef(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -57,10 +59,12 @@ export default function Workbench({ ex, initialCode, initialBlanks, hintsUsed, o
   const check = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
-    setFreeRun(null);
     try {
+      if (!(await askToAgree())) return;
+      setBusy(true);
+      setFreeRun(null);
       const r = await grade(ex, source);
+      if (isCancelled(r)) return;
       setResult(r);
       // The editor fills the screen on desktop, so bring the results into view.
       requestAnimationFrame(() =>
@@ -77,9 +81,11 @@ export default function Workbench({ ex, initialCode, initialBlanks, hintsUsed, o
   const runFree = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
     try {
-      setFreeRun(await runOnly(source, { stdin, files: ex.tests[0]?.files, args: ex.tests[0]?.args }));
+      if (!(await askToAgree())) return;
+      setBusy(true);
+      const r = await runOnly(source, { stdin, files: ex.tests[0]?.files, args: ex.tests[0]?.args });
+      if (!isCancelled(r)) setFreeRun(r);
     } finally {
       busyRef.current = false;
       setBusy(false);

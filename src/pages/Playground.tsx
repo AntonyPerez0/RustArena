@@ -3,12 +3,13 @@ import { CircleX, ExternalLink, Play, TriangleAlert } from "lucide-react";
 import CodeEditor from "../components/CodeEditor";
 import SymbolBar from "../components/SymbolBar";
 import { DiagnosticList, RunnerProblem } from "../components/Results";
-import { runOnly } from "../grader/grade";
+import { runOnly, type FreeRun } from "../grader/grade";
+import { askToAgree } from "../lib/agreement";
 import { MAX_SHARED_BYTES, packText, unpackText } from "../lib/pack";
 import { Link } from "../lib/router";
 import { reportProgramUrl } from "../lib/site";
 import { useTitle } from "../lib/title";
-import { isCustomRunner, isThisComputer, runnerName, runnerUrl } from "../runner/client";
+import { isCancelled, isCustomRunner, isThisComputer, runnerName, runnerUrl } from "../runner/client";
 
 type Saved = {
   code: string;
@@ -195,8 +196,6 @@ function splitArgs(line: string): string[] {
 /** The address that opens the playground with a packed program. */
 const shareLink = (packed: string) => `${location.origin}${import.meta.env.BASE_URL}playground/#code=${packed}`;
 
-type Result = Awaited<ReturnType<typeof runOnly>>;
-
 const DAMAGED_LINK = "That share link is damaged, so the program couldn't be loaded.";
 
 /**
@@ -214,7 +213,7 @@ export default function Playground() {
   useTitle("Rust Playground: write and run Rust online");
   const [state, setState] = useState<Saved>(load);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<FreeRun | null>(null);
   const [status, setStatus] = useState("");
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   /** The link the shared program came from. Kept here because following a link to this page drops it from the address. */
@@ -260,15 +259,17 @@ export default function Playground() {
 
   const run = useCallback(async () => {
     if (busyRef.current) return;
-    if (state.askFirst && isCustomRunner()) {
-      if (!confirm(askToRunShared())) return;
-      update({ askFirst: false });
-    }
     busyRef.current = true;
-    setBusy(true);
-    setStatus("Running your program.");
     try {
+      if (!(await askToAgree())) return;
+      if (state.askFirst && isCustomRunner()) {
+        if (!confirm(askToRunShared())) return;
+        update({ askFirst: false });
+      }
+      setBusy(true);
+      setStatus("Running your program.");
       const r = await runOnly(state.code, { stdin: state.stdin, args: splitArgs(state.args) });
+      if (isCancelled(r)) return setStatus("");
       setResult(r);
       setStatus(r.internalError ? "Your code couldn't be run." : !r.compiled ? "It didn't compile." : r.note ? "The program stopped with a problem." : "The program finished.");
     } finally {

@@ -146,7 +146,7 @@ npm run runner     # optional: run code on this machine instead of the Playgroun
 | `npm run content` | Builds the generated content from `content/**/*.yaml`, compiling and running everything with your Rust toolchain |
 | `npm run runner` | A local stand-in for the Rust Playground on `127.0.0.1:8787` |
 | `npm run build` | Type-checks and builds `dist/` (and the server build in `dist-ssr/`), packs the Pro Track starter, and pre-renders every page |
-| `npm run test:unit` | Tests who the local runner answers, the limits on shared links, how compiler messages are quoted and that the roadmap has the whole course |
+| `npm run test:unit` | Tests who the local runner answers, the limits on shared links, the question about the terms before code first runs, how compiler messages are quoted and that the roadmap has the whole course |
 | `npm run test:e2e` | Drives the real UI in headless Chromium, with code run by the local runner, including axe accessibility scans and SEO checks |
 | `npm run check:pro` | Checks every Pro Track grader: the starter must fail and the reference solution must pass |
 
@@ -156,7 +156,7 @@ More on each script, and how to deploy your own copy to GitHub Pages, is in [`do
 
 [`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request and every push to `main`, and publishes to GitHub Pages only after the first three of these pass:
 
-- **Unit tests**: who the local runner answers, the limits on shared links, how compiler messages are quoted and that the roadmap has the whole course.
+- **Unit tests**: who the local runner answers, the limits on shared links, the question about the terms before code first runs, how compiler messages are quoted and that the roadmap has the whole course.
 - **Content build**: every lesson solution, worked example, drill and project milestone compiles and runs with the real Rust compiler, and every expected output must match.
 - **Browser tests**: the real UI in headless Chromium, with axe (WCAG 2.2 AA) on every page type in both themes, phone widths, offline use, the pages' Content-Security-Policy and SEO checks.
 - **Lighthouse**, on pull requests: performance, accessibility, best practices and SEO scores.
