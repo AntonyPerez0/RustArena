@@ -186,7 +186,7 @@ docs/          Architecture, development notes, the content formats and the doma
 
 ## The Arena sites
 
-RustArena is one of four sites that teach a language the same way, free.
+RustArena is one of five sites that teach programming the same way, free.
 
 | Site | Teaches | Source |
 |---|---|---|
@@ -194,6 +194,7 @@ RustArena is one of four sites that teach a language the same way, free.
 | [Java Arena](https://javaarena.com) | Java | [Java-Arena](https://github.com/AntonyPerez0/Java-Arena) |
 | **[RustArena](https://rustarena.app)** | Rust | this repository |
 | [Python Arena](https://pythonarena.org) | Python | [pythonarena](https://github.com/AntonyPerez0/pythonarena) |
+| [Embedded Arena](https://embeddedarena.com) | Embedded C and C++ | [embedded-arena](https://github.com/AntonyPerez0/embedded-arena) |
 
 ## Feedback
 
