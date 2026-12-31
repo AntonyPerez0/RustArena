@@ -1170,13 +1170,14 @@ await test("keyboard: skip link, focus moves to the new page, editor can be left
   if (!left) throw new Error("Escape then Tab did not leave the code editor");
 });
 
-// The other Arena sites (C/C++, Java and Python) are linked from the header, the phone menu and the footer.
+// The other Arena sites (C/C++, Java, Python and Embedded) are linked from the header, the phone menu and the footer.
 // Only the links are checked: the tests never leave this site.
-const ARENA_NAMES = ["C/C++ Arena", "Java Arena", "RustArena", "Python Arena"];
+const ARENA_NAMES = ["C/C++ Arena", "Java Arena", "RustArena", "Python Arena", "Embedded Arena"];
 const SISTERS = [
   ["C/C++ Arena", "https://cpparena.com/"],
   ["Java Arena", "https://javaarena.com/"],
   ["Python Arena", "https://pythonarena.org/"],
+  ["Embedded Arena", "https://embeddedarena.com/"],
 ];
 /** A list of all the Arenas: in order, this one marked as here (not a link), the others linked. */
 async function arenaList(list, where) {
@@ -1197,7 +1198,7 @@ async function arenaLinks(scope, where) {
   });
 }
 
-await test("arena sites: the header button lists all four, the footer row links the others, and phones get them in the menu", async () => {
+await test("arena sites: the header button lists all five, the footer row links the others, and phones get them in the menu", async () => {
   await apGo("/learn");
   const btn = ap.getByRole("button", { name: "Other Arena sites" });
   if (!(await btn.isVisible()) || (await btn.getAttribute("aria-expanded")) !== "false") throw new Error("the header button isn't shown closed");
@@ -1266,7 +1267,7 @@ await test("arena sites: the header button lists all four, the footer row links 
 
   const family = ap.locator(".arena-family");
   await family.getByRole("heading", { name: "Arena sites" }).waitFor();
-  if ((await family.locator("li").count()) !== ARENA_NAMES.length) throw new Error("the footer row doesn't have all four Arenas");
+  if ((await family.locator("li").count()) !== ARENA_NAMES.length) throw new Error("the footer row doesn't have all five Arenas");
   await arenaList(family, "the footer row");
 
   const phone = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: "block", colorScheme: "dark" });
