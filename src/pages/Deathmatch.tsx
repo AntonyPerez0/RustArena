@@ -311,7 +311,7 @@ function Lobby({ pool, interviewCount, unlocked, selected, dueCount, onStart }: 
               Finish the first step of any lesson module to unlock its drills, or turn on <b>Unlock every topic</b> below if you already know some Rust.
             </p>
             <div className="actions">
-              <Link className="btn btn-primary" to={firstStepPath("c-hello")}>
+              <Link className="btn btn-primary" to={firstStepPath(modules[0].id)}>
                 Start lesson 1
               </Link>
               {interviewCount > 0 && (

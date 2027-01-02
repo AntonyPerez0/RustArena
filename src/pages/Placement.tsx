@@ -42,7 +42,7 @@ export default function Placement() {
           <button className="btn btn-primary btn-lg" onClick={() => setPhase("quiz")}>
             Start the quiz
           </button>
-          <Link className="btn btn-lg" to={firstStepPath("c-hello")}>
+          <Link className="btn btn-lg" to={firstStepPath(modules[0].id)}>
             I'm new: start from lesson 1
           </Link>
         </div>
