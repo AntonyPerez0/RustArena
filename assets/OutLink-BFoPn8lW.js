@@ -1,0 +1,1 @@
+import{Pt as e}from"./index-DWHiEf4_.js";var t=e();function n({href:e,children:n}){return(0,t.jsxs)(`a`,{href:e,target:`_blank`,rel:`noopener noreferrer`,children:[n,(0,t.jsx)(`span`,{className:`visually-hidden`,children:` (opens in a new tab)`})]})}export{n as t};
