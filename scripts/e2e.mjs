@@ -823,6 +823,50 @@ await test("daily challenge: answer it, see the streak, and it stays done", asyn
   await ctx.close();
 });
 
+await test("daily challenge: long code never makes a phone page scroll sideways", async () => {
+  // The code is put into the page, so this doesn't depend on which drills exist.
+  const long = "HashMap::<String,Vec<u32>>::new().".repeat(6);
+  const cases = [
+    { type: "choice", done: false, into: [".rep-prompt", ".choice > span:last-child"] },
+    { type: "bug", done: false, into: [".bugline code"] },
+    { type: "choice", done: true, into: [".answer-cmp > div > span:last-child", ".why p"] },
+    { type: "predict", done: true, into: [".answer-cmp code.good"] },
+  ];
+  for (const { type, done, into } of cases) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+    const pg = await ctx.newPage();
+    await pg.clock.install();
+    // The first day from a fixed date whose drill is of this type.
+    const day = new Date(2027, 0, 1, 12);
+    for (let i = 0; ; i++, day.setDate(day.getDate() + 1)) {
+      if (i === 200) throw new Error("no day with a " + type + " drill");
+      await pg.clock.setFixedTime(day);
+      await pg.goto(BASE + "daily");
+      await pg.locator(".rep").waitFor();
+      if (await pg.locator(".rep-" + type).count()) break;
+    }
+    if (done) {
+      const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+      await pg.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ version: 1, steps: {}, projects: {}, drills: {}, daily: { [d]: false } })), [KEY, key]);
+      await pg.reload();
+      await pg.locator(".death").waitFor();
+    }
+    for (const selector of into) {
+      await pg.locator(selector).first().evaluate((el, text) => {
+        // Code lines of "spot the bug" are already code; everywhere else, add an inline code span.
+        const code = el.tagName === "CODE" ? el : el.appendChild(document.createElement("code"));
+        code.textContent = text;
+      }, long);
+      const extra = (await pg.evaluate(() => document.documentElement.scrollWidth)) - pg.viewportSize().width;
+      if (extra > 1) throw new Error(`${type}${done ? ", answered" : ""}, ${selector}: page scrolls sideways by ${extra}px`);
+    }
+    // A code listing isn't broken into pieces: it scrolls inside its own box.
+    if (type === "bug" && !(await pg.locator(".buglines").evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === "auto")))
+      throw new Error("the code lines don't scroll inside their box");
+    await ctx.close();
+  }
+});
+
 if (content.topics.length)
   await test("topic pages render with their tested example output", async () => {
     const t = content.topics[0];
