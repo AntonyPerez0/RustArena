@@ -483,9 +483,11 @@ button.pill:hover, a.pill:hover { border-color: var(--line-strong); color: var(-
 .answer-input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 1rem; background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 0.65rem 0.85rem; outline: none; }
 .answer-input:focus { border-color: var(--accent-fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .rep-output { margin-top: 0.6rem; }
-.buglines { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0; font-family: var(--mono); font-size: 0.88rem; }
+.buglines { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0; font-family: var(--mono); font-size: 0.88rem; overflow-x: auto; }
 .bugline { display: flex; gap: 0.8rem; width: 100%; text-align: left; background: none; border: 0; color: var(--code-fg); font: inherit; padding: 0.18rem 0.8rem; cursor: pointer; white-space: pre; }
 .bugline code { background: none; padding: 0; border: 0; font-size: inherit; }
+/* Inside the box, so that scrolling it doesn't cut the ring off. */
+.bugline:focus-visible { outline-offset: -2px; }
 button.bugline:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); outline: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
 .bugline-off { cursor: default; }
 .bugline .ln { color: var(--muted); width: 1.6rem; text-align: right; flex: none; user-select: none; }
@@ -510,6 +512,8 @@ button.bugline:hover { background: color-mix(in srgb, var(--bad) 12%, transparen
 .answer-cmp { display: grid; gap: 0.3rem; margin-top: 0.7rem; }
 .answer-cmp code.good { color: var(--good); }
 .why { margin-top: 0.6rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
+/* Long inline code breaks, also in the choices and answers, which are flex and grid items (break-word doesn't shrink those). */
+.rep code, .death code { overflow-wrap: anywhere; }
 .death-actions { display: flex; gap: 0.7rem; margin-top: 1rem; flex-wrap: wrap; }
 
 /* ---------- profile */
